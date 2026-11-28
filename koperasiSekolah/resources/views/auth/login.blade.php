@@ -1,142 +1,65 @@
-@extends('layouts.public')
+<x-guest-layout>
+    <div class="min-h-[calc(100vh-10rem)] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
+        <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-xl overflow-hidden">
 
-@section('content')
-
-<section class="min-h-[80vh] px-8 py-20 flex items-center justify-center">
-
-<div class="w-full max-w-md">
-
-    <!-- HEADER -->
-    <div class="text-center mb-10">
-        <h1 class="text-4xl md:text-5xl font-bold text-gray-900 tracking-tighter mb-4">
-            Welcome <span class="text-blue-600">Back</span>
-        </h1>
-
-        <p class="text-gray-500 leading-relaxed">
-            Login untuk melanjutkan ke Koperasi SMPK St. Agnes Surabaya.
-        </p>
-    </div>
-
-    <!-- SESSION STATUS -->
-    <x-auth-session-status
-        class="mb-4"
-        :status="session('status')"
-    />
-
-    <!-- LOGIN CARD -->
-    <div class="bg-white border border-gray-100 rounded-3xl shadow-xl p-8">
-
-        <form method="POST" action="{{ route('login') }}">
-            @csrf
-
-            <!-- EMAIL -->
-            <div>
-                <label for="email" class="block text-sm font-semibold text-gray-700 mb-2">
-                    Email
-                </label>
-
-                <input
-                    id="email"
-                    type="email"
-                    name="email"
-                    value="{{ old('email') }}"
-                    required
-                    autofocus
-                    autocomplete="username"
-                    class="w-full px-4 py-3 rounded-2xl border border-gray-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition"
-                    placeholder="Enter your email"
-                >
-
-                @error('email')
-                    <p class="mt-2 text-sm text-red-500">
-                        {{ $message }}
-                    </p>
-                @enderror
+            <!-- Header Biru Navy dengan Aksen Emas -->
+            <div class="bg-blue-950 px-8 py-7 text-center border-b-4 border-amber-400">
+                <img src="{{ asset('images/Logo_Sekolah.png') }}" alt="Logo SMPK St. Agnes" class="w-14 h-14 object-contain mx-auto mb-3 bg-white rounded-2xl p-1.5 shadow">
+                <h2 class="text-xl font-extrabold text-white tracking-tight">Masuk ke Akun</h2>
+                <p class="text-xs text-blue-200 mt-1">Koperasi Sekolah SMPK Santa Agnes Surabaya</p>
             </div>
 
-            <!-- PASSWORD -->
-            <div class="mt-5">
-                <label for="password" class="block text-sm font-semibold text-gray-700 mb-2">
-                    Password
-                </label>
+            <div class="p-8">
+                <x-auth-session-status class="mb-4" :status="session('status')" />
 
-                <input
-                    id="password"
-                    type="password"
-                    name="password"
-                    required
-                    autocomplete="current-password"
-                    class="w-full px-4 py-3 rounded-2xl border border-gray-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition"
-                    placeholder="Enter your password"
-                >
+                <form method="POST" action="{{ route('login') }}" class="space-y-5">
+                    @csrf
 
-                @error('password')
-                    <p class="mt-2 text-sm text-red-500">
-                        {{ $message }}
-                    </p>
-                @enderror
-            </div>
-
-            <!-- REMEMBER ME -->
-            <div class="mt-5">
-                <label for="remember_me" class="inline-flex items-center cursor-pointer">
-
-                    <input
-                        id="remember_me"
-                        type="checkbox"
-                        name="remember"
-                        class="rounded border-gray-300 text-blue-600 shadow-sm focus:ring-blue-500"
-                    >
-
-                    <span class="ms-2 text-sm text-gray-500">
-                        Remember me
-                    </span>
-
-                </label>
-            </div>
-
-            <!-- BUTTON + FORGOT PASSWORD -->
-            <div class="mt-7">
-
-                <button
-                    type="submit"
-                    class="w-full py-4 rounded-2xl bg-gray-900 text-white font-semibold hover:bg-blue-600 transition-all shadow-lg"
-                >
-                    Log In
-                </button>
-
-                @if (Route::has('password.request'))
-                    <div class="text-center mt-5">
-                        <a
-                            href="{{ route('password.request') }}"
-                            class="text-sm text-gray-500 hover:text-blue-600 transition"
-                        >
-                            Forgot your password?
-                        </a>
+                    <div>
+                        <label for="email" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Alamat Email</label>
+                        <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username"
+                               class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 focus:border-blue-900 focus:outline-none transition"
+                               placeholder="nama@email.com">
+                        <x-input-error :messages="$errors->get('email')" class="mt-1" />
                     </div>
-                @endif
 
+                    <div>
+                        <label for="password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kata Sandi</label>
+                        <input id="password" type="password" name="password" required autocomplete="current-password"
+                               class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 focus:border-blue-900 focus:outline-none transition"
+                               placeholder="Masukkan kata sandi">
+                        <x-input-error :messages="$errors->get('password')" class="mt-1" />
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs">
+                        <label for="remember_me" class="inline-flex items-center cursor-pointer">
+                            <input id="remember_me" type="checkbox" name="remember" class="rounded border-slate-300 text-blue-950 focus:ring-blue-900">
+                            <span class="ms-2 text-slate-600 font-medium">Ingat saya</span>
+                        </label>
+
+                        @if (Route::has('password.request'))
+                            <a href="{{ route('password.request') }}" class="font-semibold text-blue-900 hover:text-amber-600">
+                                Lupa kata sandi?
+                            </a>
+                        @endif
+                    </div>
+
+                    <div class="pt-1">
+                        <button type="submit"
+                                class="w-full py-3.5 bg-blue-950 hover:bg-blue-900 text-white text-sm font-bold rounded-xl transition shadow-md border-b-2 border-amber-400">
+                            Masuk
+                        </button>
+                    </div>
+
+                    <div class="text-center pt-4 border-t border-slate-100">
+                        <p class="text-xs text-slate-500">
+                            Belum memiliki akun siswa/orang tua?
+                            <a href="{{ route('register') }}" class="font-bold text-blue-900 hover:text-amber-600 underline">Daftar di sini</a>
+                        </p>
+                    </div>
+                </form>
             </div>
 
-        </form>
-
-        <!-- REGISTER -->
-        <div class="text-center mt-7 pt-6 border-t border-gray-100">
-            <p class="text-sm text-gray-500">
-                Don't have an account?
-                <a
-                    href="{{ route('register') }}"
-                    class="font-semibold text-blue-600 hover:text-blue-700 transition"
-                >
-                    Create Account
-                </a>
-            </p>
         </div>
-
     </div>
-
-</div>
-
-</section>
-
-@endsection
+</x-guest-layout>

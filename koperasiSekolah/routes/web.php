@@ -8,15 +8,9 @@ use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\TransactionExportController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\MidtransController;
-
-
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-*/
 
 // 1. ROUTE PUBLIK
 Route::get('/', [CatalogController::class, 'home'])->name('home');
@@ -24,15 +18,15 @@ Route::get('/explore', [CatalogController::class, 'index'])->name('explore');
 Route::post('/midtrans/notification', [MidtransController::class, 'notification'])
     ->name('midtrans.notification');
 
-// 2. AUTH ROUTES (Laravel Breeze / Fortify)
+// 2. AUTH ROUTES
 require __DIR__.'/auth.php';
 
 // 3. ROUTE TERPROTEKSI (Harus Login)
 Route::middleware(['auth'])->group(function () {
 
-    // Redirection Dashboard berdasarkan Role
+    // Redirection Dashboard berdasarkan Role (Admin & Super Admin)
     Route::get('/dashboard', function () {
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'super_admin'])) {
             return redirect()->route('admin.dashboard');
         }
         return redirect()->route('home');
@@ -53,12 +47,12 @@ Route::middleware(['auth'])->group(function () {
     // Riwayat Belanja User
     Route::get('/history', [TransactionController::class, 'userHistory'])->name('history.index');
 
-    // 4. GROUP ROUTE KHUSUS ADMIN
+    // 4. GROUP ROUTE KHUSUS ADMIN & SUPER ADMIN
     Route::prefix('admin')
         ->name('admin.')
         ->middleware(['admin'])
         ->group(function () {
-            
+
             // Dashboard Admin
             Route::get('/dashboard', [InventoryController::class, 'dashboard'])->name('dashboard');
 
@@ -73,9 +67,15 @@ Route::middleware(['auth'])->group(function () {
                 ->name('reports.export');
             Route::post('transactions/sync-pending', [TransactionController::class, 'syncPendingTransactions'])
                 ->name('transactions.syncPending');
-            Route::patch('transactions/{transaction}/status', [TransactionController::class, 'updateStatus'])->name('transactions.updateStatus');
+            Route::patch('transactions/{transaction}/status', [TransactionController::class, 'updateStatus'])
+                ->name('transactions.updateStatus');
+
+            // Manajemen Akun Admin (Khusus Super Admin)
+            Route::resource('users', AdminUserController::class)
+                ->only(['index', 'store', 'update', 'destroy']);
         });
 
+    // Midtrans Payment
     Route::post('/midtrans/token', [MidtransController::class, 'createTransaction'])
         ->name('midtrans.token');
     Route::post('/midtrans/retry/{transaction}', [MidtransController::class, 'retryPayment'])

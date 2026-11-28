@@ -21,19 +21,16 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
         $request->session()->regenerate();
 
-        // Cek jika user yang login memiliki role admin
-        if ($request->user()->role === 'admin') {
+        if (in_array($request->user()->role, ['admin', 'super_admin'])) {
             return redirect()->route('admin.dashboard');
         }
 
-        // Jika user biasa (student), arahkan ke katalog
         return redirect()->route('home');
     }
 
     public function destroy(Request $request): RedirectResponse
     {
         Auth::guard('web')->logout();
-
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

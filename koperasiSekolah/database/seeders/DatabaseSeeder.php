@@ -10,22 +10,39 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(CatalogSeeder::class);
+        // 1. Akun Khusus Super Admin
+        User::updateOrCreate(
+            ['email' => 'superadmin@stagnes.sch.id'],
+            [
+                'name' => 'Super Admin St. Agnes',
+                'password' => Hash::make('password'),
+                'role' => 'super_admin',
+            ]
+        );
 
-        // 1. Akun khusus Admin (Dipisah)
-        User::create([
-            'name' => 'Administrator Koperasi',
-            'email' => 'admin@koperasi.com',
-            'password' => Hash::make('password123'),
-            'role' => 'admin',
-        ]);
+        // 2. Akun Operator / Admin Koperasi
+        User::updateOrCreate(
+            ['email' => 'admin@stagnes.sch.id'],
+            [
+                'name' => 'Admin Koperasi',
+                'password' => Hash::make('password'),
+                'role' => 'admin',
+            ]
+        );
 
-        // 2. Akun User Biasa / Anggota
-        User::create([
-            'name' => 'User Koperasi',
-            'email' => 'user@koperasi.com',
-            'password' => Hash::make('password123'),
-            'role' => 'user',
-        ]);
+        // 3. Akun Siswa Dummy
+        User::updateOrCreate(
+            ['email' => 'siswa@stagnes.sch.id'],
+            [
+                'name' => 'Siswa St. Agnes',
+                'password' => Hash::make('password'),
+                'role' => 'student',
+            ]
+        );
+
+        // Jalankan seeder kategori & produk koperasi
+        if (class_exists(CatalogSeeder::class)) {
+            $this->call(CatalogSeeder::class);
+        }
     }
 }

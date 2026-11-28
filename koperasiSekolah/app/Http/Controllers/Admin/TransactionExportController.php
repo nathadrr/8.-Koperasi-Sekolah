@@ -5,136 +5,174 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use PhpOffice\PhpSpreadsheet\Cell\DataType;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Csv;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use ZipArchive;
 
 class TransactionExportController extends Controller
 {
-    public function __invoke(Request $request, string $format): BinaryFileResponse
+    public function __invoke(Request $request, string $format): StreamedResponse
     {
-        abort_unless(in_array($format, ['csv', 'xlsx'], true), 404);
+        $filters = $request->only(['search', 'status', 'date']);
 
-        $filters = $request->validate([
-            'status' => ['nullable', Rule::in(['pending', 'paid', 'completed', 'cancelled'])],
-            'date' => ['nullable', 'date'],
-        ]);
-
-        $transactions = Transaction::query()
-            ->with(['user', 'product', 'details.product', 'paymentAttempts'])
-            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+        $transactions = Transaction::with(['user', 'details.product'])
+            ->when($filters['search'] ?? null, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('transaction_code', 'like', "%{$search}%")
+                      ->orWhere('id', 'like', "%{$search}%")
+                      ->orWhereHas('user', function ($userQuery) use ($search) {
+                          $userQuery->where('name', 'like', "%{$search}%")
+                                    ->orWhere('email', 'like', "%{$search}%");
+                      });
+                });
+            })
+            ->when($filters['status'] ?? null, function ($query, $status) {
+                if ($status === 'paid') {
+                    $query->whereIn('payment_status', ['paid', 'completed', 'settlement']);
+                } else {
+                    $query->where('payment_status', $status);
+                }
+            })
             ->when($filters['date'] ?? null, fn ($query, $date) => $query->whereDate('created_at', $date))
             ->latest()
             ->get();
 
-        $spreadsheet = new Spreadsheet;
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Transaksi');
-        $sheet->fromArray([
+        $headers = [
+            'No',
             'Kode Transaksi',
             'Tanggal',
             'Nama Pembeli',
-            'Kelas/Keterangan',
-            'Produk',
-            'Jumlah',
-            'Total Harga',
-            'Status',
-            'Metode Pembayaran',
-            'Referensi Midtrans',
-        ], null, 'A1');
-        $sheet->getStyle('A1:J1')->getFont()->setBold(true);
-        $sheet->freezePane('A2');
-        $sheet->setAutoFilter('A1:J1');
+            'Email Pembeli',
+            'Daftar Barang',
+            'Total Harga (Rp)',
+            'Status Pembayaran',
+        ];
 
-        foreach ($transactions as $index => $transaction) {
-            $row = $index + 2;
-            $details = $transaction->details;
-            $items = $details->isNotEmpty()
-                ? $details->map(fn ($detail) => ($detail->product?->name ?? 'Produk Dihapus').' ('.$detail->quantity.')')->implode('; ')
-                : ($transaction->product?->name ?? 'Produk Dihapus');
-            $quantity = $details->isNotEmpty()
-                ? $details->sum('quantity')
-                : $transaction->quantity;
-            $latestAttempt = $transaction->paymentAttempts->sortByDesc('id')->first();
+        $rows = [];
+        foreach ($transactions as $index => $trx) {
+            $itemsList = $trx->details->map(function ($detail) {
+                $productName = $detail->product->name ?? 'Produk';
+                return "{$productName} ({$detail->quantity}x)";
+            })->implode(', ');
 
-            $textValues = [
-                'A' => $transaction->transaction_code,
-                'B' => $transaction->created_at->format('Y-m-d H:i:s'),
-                'C' => $transaction->buyer_name ?? $transaction->user?->name ?? 'Pembeli',
-                'D' => $transaction->buyer_class ?? 'Umum',
-                'E' => $items,
-                'H' => match ($transaction->status) {
-                    'pending' => 'Menunggu Pembayaran',
-                    'paid' => 'Lunas',
-                    'completed' => 'Selesai',
-                    'cancelled' => 'Dibatalkan',
-                    default => $transaction->status,
-                },
-                'I' => $transaction->payment_method === 'midtrans' ? 'Midtrans' : 'Tunai',
-                'J' => $latestAttempt?->order_id ?? (
-                    $transaction->payment_method === 'midtrans' ? $transaction->transaction_code : ''
-                ),
+            $rows[] = [
+                $index + 1,
+                $trx->transaction_code ?? ('#' . $trx->id),
+                $trx->created_at ? $trx->created_at->format('d-m-Y H:i') : '-',
+                $trx->user->name ?? 'User',
+                $trx->user->email ?? '-',
+                $itemsList ?: '-',
+                (float) $trx->total_price,
+                strtoupper($trx->payment_status ?? 'PENDING'),
             ];
-
-            foreach ($textValues as $column => $value) {
-                $sheet->setCellValueExplicit(
-                    "{$column}{$row}",
-                    $this->safeText($value, $format),
-                    DataType::TYPE_STRING
-                );
-            }
-
-            $sheet->setCellValue("F{$row}", $quantity);
-            $sheet->setCellValue("G{$row}", (float) $transaction->total_price);
         }
 
-        foreach (range('A', 'J') as $column) {
-            $sheet->getColumnDimension($column)->setAutoSize(true);
+        $filename = 'laporan-transaksi-koperasi-' . now()->format('Ymd-His') . '.' . $format;
+
+        if ($format === 'csv') {
+            return response()->streamDownload(function () use ($headers, $rows) {
+                $handle = fopen('php://output', 'w');
+                // Tambahkan UTF-8 BOM agar karakter terbaca rapi saat dibuka di Microsoft Excel
+                fwrite($handle, "\xEF\xBB\xBF");
+                fputcsv($handle, $headers);
+
+                foreach ($rows as $row) {
+                    fputcsv($handle, $row);
+                }
+
+                fclose($handle);
+            }, $filename, [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+            ]);
         }
 
-        $temporaryPath = tempnam(sys_get_temp_dir(), 'koperasi-transactions-');
-        if ($temporaryPath === false) {
-            throw new \RuntimeException('Unable to create a temporary transaction export file.');
-        }
+        // Format XLSX murni menggunakan ZipArchive bawaan PHP (tanpa library tambahan)
+        return response()->streamDownload(function () use ($headers, $rows) {
+            $tempFile = tempnam(sys_get_temp_dir(), 'xlsx_');
+            $zip = new ZipArchive();
+            $zip->open($tempFile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
-        try {
-            if ($format === 'csv') {
-                $writer = new Csv($spreadsheet);
-                $writer->setDelimiter(',');
-                $writer->setEnclosure('"');
-                $writer->setLineEnding("\r\n");
-                $writer->setUseBOM(true);
-            } else {
-                $writer = new Xlsx($spreadsheet);
-            }
+            $zip->addFromString('[Content_Types].xml', $this->getContentTypesXml());
+            $zip->addFromString('_rels/.rels', $this->getRelsXml());
+            $zip->addFromString('xl/workbook.xml', $this->getWorkbookXml());
+            $zip->addFromString('xl/_rels/workbook.xml.rels', $this->getWorkbookRelsXml());
+            $zip->addFromString('xl/worksheets/sheet1.xml', $this->getSheetXml($headers, $rows));
 
-            $writer->save($temporaryPath);
-        } catch (\Throwable $exception) {
-            @unlink($temporaryPath);
-            throw $exception;
-        } finally {
-            $spreadsheet->disconnectWorksheets();
-        }
+            $zip->close();
 
-        $extension = $format === 'xlsx'
-            ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-            : 'text/csv; charset=UTF-8';
-        $filename = 'transaksi-'.now()->format('Ymd-His').'.'.$format;
-
-        return response()->download($temporaryPath, $filename, [
-            'Content-Type' => $extension,
-        ])->deleteFileAfterSend(true);
+            readfile($tempFile);
+            @unlink($tempFile);
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 
-    private function safeText(string $value, string $format): string
+    private function getContentTypesXml(): string
     {
-        if ($format === 'csv' && preg_match('/^\s*[=+\-@]/u', $value) === 1) {
-            return "'".$value;
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            . '<Default Extension="xml" ContentType="application/xml"/>'
+            . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            . '</Types>';
+    }
+
+    private function getRelsXml(): string
+    {
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            . '</Relationships>';
+    }
+
+    private function getWorkbookXml(): string
+    {
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<sheets><sheet name="Laporan Transaksi" sheetId="1" r:id="rId1"/></sheets>'
+            . '</workbook>';
+    }
+
+    private function getWorkbookRelsXml(): string
+    {
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            . '</Relationships>';
+    }
+
+    private function getSheetXml(array $headers, array $rows): string
+    {
+        $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+        $sheetData = '<row r="1">';
+
+        foreach ($headers as $colIndex => $header) {
+            $cellRef = $cols[$colIndex] . '1';
+            $escaped = htmlspecialchars((string) $header, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+            $sheetData .= "<c r=\"{$cellRef}\" t=\"inlineStr\"><is><t>{$escaped}</t></is></c>";
+        }
+        $sheetData .= '</row>';
+
+        foreach ($rows as $rowIndex => $row) {
+            $rowNumber = $rowIndex + 2;
+            $sheetData .= "<row r=\"{$rowNumber}\">";
+
+            foreach ($row as $colIndex => $value) {
+                $cellRef = $cols[$colIndex] . $rowNumber;
+                if (is_int($value) || is_float($value)) {
+                    $sheetData .= "<c r=\"{$cellRef}\" t=\"n\"><v>{$value}</v></c>";
+                } else {
+                    $escaped = htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                    $sheetData .= "<c r=\"{$cellRef}\" t=\"inlineStr\"><is><t>{$escaped}</t></is></c>";
+                }
+            }
+
+            $sheetData .= '</row>';
         }
 
-        return $value;
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . "<sheetData>{$sheetData}</sheetData>"
+            . '</worksheet>';
     }
 }

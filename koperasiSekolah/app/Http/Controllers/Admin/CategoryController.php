@@ -8,14 +8,19 @@ use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
-    // Tampilkan daftar kategori
+    // Menampilkan daftar kategori
     public function index()
     {
-        $categories = Category::withCount('products')->latest()->paginate(10);
+        $categories = Category::withCount('products')->latest()->get();
         return view('admin.categories.index', compact('categories'));
     }
 
-    // Simpan Kategori Baru
+    public function create()
+    {
+        return redirect()->route('admin.categories.index');
+    }
+
+    // Simpan kategori baru
     public function store(Request $request)
     {
         $request->validate([
@@ -26,10 +31,20 @@ class CategoryController extends Controller
             'name' => $request->name,
         ]);
 
-        return redirect()->back()->with('success', 'Kategori berhasil ditambahkan!');
+        return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil ditambahkan.');
     }
 
-    // Update Kategori
+    public function show(Category $category)
+    {
+        return redirect()->route('admin.categories.index');
+    }
+
+    public function edit(Category $category)
+    {
+        return redirect()->route('admin.categories.index');
+    }
+
+    // Update nama kategori
     public function update(Request $request, Category $category)
     {
         $request->validate([
@@ -40,17 +55,19 @@ class CategoryController extends Controller
             'name' => $request->name,
         ]);
 
-        return redirect()->back()->with('success', 'Kategori berhasil diperbarui!');
+        return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil diperbarui.');
     }
 
-    // Hapus Kategori
+    // Hapus kategori
     public function destroy(Category $category)
     {
         if ($category->products()->count() > 0) {
-            return redirect()->back()->with('error', 'Kategori tidak bisa dihapus karena masih berisi produk.');
+            return redirect()->route('admin.categories.index')
+                ->with('error', 'Kategori tidak dapat dihapus karena masih memiliki produk terkait.');
         }
 
         $category->delete();
-        return redirect()->back()->with('success', 'Kategori berhasil dihapus!');
+
+        return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil dihapus.');
     }
 }

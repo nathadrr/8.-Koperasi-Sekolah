@@ -9,27 +9,11 @@ class Transaction extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
-        'transaction_code',
-        'user_id',
-        'product_id',
-        'quantity',
-        'total_price',
-        'status',
-        'payment_method',
-        'buyer_name',
-        'buyer_class',
-        'notes',
-    ];
+    protected $guarded = ['id'];
 
     public function user()
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function product()
-    {
-        return $this->belongsTo(Product::class);
     }
 
     public function details()
@@ -40,5 +24,10 @@ class Transaction extends Model
     public function paymentAttempts()
     {
         return $this->hasMany(TransactionPaymentAttempt::class);
+    }
+
+    public function getStatusAttribute(): ?string
+    {
+        return $this->payment_status;
     }
 }

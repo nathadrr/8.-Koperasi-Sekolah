@@ -16,21 +16,21 @@ class InventoryController extends Controller
         $periodStart = now()->startOfMonth()->subMonths(5);
         $monthlyTransactions = Transaction::query()
             ->where('created_at', '>=', $periodStart)
-            ->get(['created_at', 'total_price', 'status'])
+            ->get(['created_at', 'total_price', 'payment_status'])
             ->groupBy(fn (Transaction $transaction): string => $transaction->created_at->format('Y-m'));
 
         $monthlySales = collect(range(0, 5))
             ->map(function (int $offset) use ($periodStart, $monthlyTransactions): array {
                 $month = $periodStart->copy()->addMonths($offset);
                 $transactions = $monthlyTransactions->get($month->format('Y-m'), collect());
-                $paidTransactions = $transactions->whereIn('status', ['paid', 'completed']);
+                $paidTransactions = $transactions->whereIn('payment_status', ['paid', 'completed', 'settlement']);
 
                 return [
                     'label' => $month->translatedFormat('M Y'),
                     'revenue' => (float) $paidTransactions->sum('total_price'),
                     'paid' => $paidTransactions->count(),
-                    'pending' => $transactions->where('status', 'pending')->count(),
-                    'cancelled' => $transactions->where('status', 'cancelled')->count(),
+                    'pending' => $transactions->where('payment_status', 'pending')->count(),
+                    'cancelled' => $transactions->whereIn('payment_status', ['cancelled', 'expired', 'failed'])->count(),
                     'total' => $transactions->count(),
                 ];
             });
@@ -41,11 +41,12 @@ class InventoryController extends Controller
         $stats = [
             'products' => Product::count(),
             'categories' => Category::count(),
-            'pending' => Transaction::where('status', 'pending')->count(),
-            'revenue' => Transaction::whereIn('status', ['paid', 'completed'])->sum('total_price'),
+            'pending' => Transaction::where('payment_status', 'pending')->count(),
+            'revenue' => Transaction::whereIn('payment_status', ['paid', 'completed', 'settlement'])->sum('total_price'),
             'lowStock' => Product::where('stock', '<=', 5)->count(),
         ];
-        $recentTransactions = Transaction::with(['user', 'product'])
+
+        $recentTransactions = Transaction::with(['user'])
             ->latest()
             ->take(5)
             ->get();
@@ -59,12 +60,11 @@ class InventoryController extends Controller
         ));
     }
 
-    // Menampilkan daftar produk (Dashboard Admin) + Fitur Search
+    // Menampilkan daftar produk + Fitur Search
     public function index(Request $request)
     {
         $query = Product::with('category');
 
-        // Fitur Pencarian untuk Admin
         if ($request->has('search') && $request->search != '') {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -76,7 +76,6 @@ class InventoryController extends Controller
             });
         }
 
-        // withQueryString() memastikan keyword pencarian tidak hilang saat navigasi halaman pagination
         $products = $query->latest()->paginate(10)->withQueryString();
 
         return view('admin.inventory.index', compact('products'));
@@ -141,7 +140,7 @@ class InventoryController extends Controller
         $product = $inventory;
 
         if ($request->hasFile('image')) {
-            if ($product->image) {
+            if ($product->image && !str_starts_with($product->image, 'http')) {
                 Storage::disk('public')->delete($product->image);
             }
             $product->image = $request->file('image')->store('products', 'public');
@@ -163,7 +162,7 @@ class InventoryController extends Controller
     public function destroy(Product $inventory)
     {
         $product = $inventory;
-        if ($product->image) {
+        if ($product->image && !str_starts_with($product->image, 'http')) {
             Storage::disk('public')->delete($product->image);
         }
         $product->delete();

@@ -4,100 +4,55 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
-use App\Models\Product;
 use App\Services\MidtransPaymentStatus;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
 
 class TransactionController extends Controller
 {
-    // Proses Checkout oleh User / Siswa
-    public function checkout(Request $request)
-    {
-        $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'quantity' => 'nullable|integer|min:1',
-        ]);
-
-        $product = Product::findOrFail($request->product_id);
-        $quantity = $request->quantity ?? 1;
-
-        if ($product->stock < $quantity) {
-            return redirect()->back()->with('error', 'Stok barang tidak mencukupi.');
-        }
-
-        $user = $request->user();
-        $totalPrice = $product->price * $quantity;
-        $transactionCode = 'TRX-' . strtoupper(Str::random(6)) . '-' . date('Ymd');
-
-        Transaction::create([
-            'transaction_code' => $transactionCode,
-            'user_id' => $user->id,
-            'product_id' => $product->id,
-            'quantity' => $quantity,
-            'total_price' => $totalPrice,
-            'status' => 'pending',
-            'payment_method' => 'cash',
-            'buyer_name' => $user->name,
-            'buyer_class' => $user->role === 'student' ? 'Siswa St. Agnes' : 'Orang Tua / Umum',
-        ]);
-
-        // Kurangi stok barang saat pemesanan
-        $product->decrement('stock', $quantity);
-
-        return redirect()->route('explore')->with('success', 'Pesanan berhasil dibuat dengan kode: ' . $transactionCode . '. Silakan lakukan pembayaran di koperasi sekolah.');
-    }
-
-    // Menampilkan Laporan Penjualan & Data Transaksi di Panel Admin
+    // Halaman Laporan & Data Transaksi Admin
     public function report(Request $request)
     {
-        $query = Transaction::with(['user', 'product', 'details.product'])->latest();
+        $query = Transaction::with(['user', 'details.product']);
 
-        // Filter berdasarkan Status
-        if ($request->has('status') && $request->status != '') {
-            $query->where('status', $request->status);
+        // Filter pencarian (Kode Transaksi / Nama Siswa)
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('transaction_code', 'like', "%{$search}%")
+                  ->orWhere('id', 'like', "%{$search}%")
+                  ->orWhereHas('user', function ($userQuery) use ($search) {
+                      $userQuery->where('name', 'like', "%{$search}%")
+                                ->orWhere('email', 'like', "%{$search}%");
+                  });
+            });
         }
 
-        // Filter berdasarkan Tanggal
-        if ($request->has('date') && $request->date != '') {
-            $query->whereDate('created_at', $request->date);
+        // Filter status pembayaran
+        if ($request->filled('status')) {
+            $status = $request->status;
+            if ($status === 'paid') {
+                $query->whereIn('payment_status', ['paid', 'completed', 'settlement']);
+            } else {
+                $query->where('payment_status', $status);
+            }
         }
 
-        $summaryQuery = clone $query;
-        $totalRevenue = (clone $summaryQuery)
-            ->whereIn('status', ['paid', 'completed'])
-            ->sum('total_price');
-        $totalTransactions = (clone $summaryQuery)->count();
-        $pendingCount = (clone $summaryQuery)->where('status', 'pending')->count();
-        $completedCount = (clone $summaryQuery)
-            ->whereIn('status', ['paid', 'completed'])
-            ->count();
-        $transactions = $query->paginate(15);
+        $transactions = $query->latest()->paginate(15)->withQueryString();
 
-        return view('admin.reports', compact('transactions', 'totalRevenue', 'totalTransactions', 'pendingCount', 'completedCount'));
-    }
+        // Statistik ringkasan transaksi
+        $totalRevenue = Transaction::whereIn('payment_status', ['paid', 'completed', 'settlement'])->sum('total_price');
+        $totalTransactions = Transaction::count();
+        $paidCount = Transaction::whereIn('payment_status', ['paid', 'completed', 'settlement'])->count();
+        $pendingCount = Transaction::where('payment_status', 'pending')->count();
 
-    public function syncPendingTransactions(MidtransPaymentStatus $paymentStatus)
-    {
-        if (! config('services.midtrans.server_key')) {
-            return redirect()->route('admin.dashboard')
-                ->with('error', 'Server Key Midtrans belum dikonfigurasi. Status transaksi tidak dapat disinkronkan.');
-        }
-
-        $summary = $paymentStatus->syncPendingTransactions();
-
-        if ($summary['failed'] > 0) {
-            return redirect()->route('admin.dashboard')->with(
-                'error',
-                "Sinkronisasi memeriksa {$summary['checked']} transaksi. {$summary['failed']} pemeriksaan status gagal; lihat log aplikasi untuk detail."
-            );
-        }
-
-        $message = $summary['checked'] > 0
-            ? "{$summary['checked']} transaksi pending Midtrans berhasil diperiksa."
-            : 'Tidak ada transaksi pending Midtrans yang perlu diperiksa.';
-
-        return redirect()->route('admin.dashboard')->with('success', $message);
+        return view('admin.reports', compact(
+            'transactions',
+            'totalRevenue',
+            'totalTransactions',
+            'paidCount',
+            'pendingCount'
+        ));
     }
 
     // Update Status Transaksi oleh Admin
@@ -107,34 +62,36 @@ class TransactionController extends Controller
             'status' => 'required|in:pending,paid,completed,cancelled',
         ]);
 
-        $oldStatus = $transaction->status;
-        $newStatus = $request->status;
+        $transaction->update([
+            'payment_status' => $request->status,
+        ]);
 
-        // Jika transaksi dibatalkan, kembalikan stok barang
-        if ($newStatus === 'cancelled' && $oldStatus !== 'cancelled') {
-            $details = $transaction->details;
+        return redirect()->back()->with('success', 'Status transaksi berhasil diperbarui.');
+    }
 
-            if ($details->isNotEmpty()) {
-                foreach ($details as $detail) {
-                    $detail->product?->increment('stock', $detail->quantity);
+    // Sinkronisasi Transaksi Pending dengan Midtrans
+    public function syncPendingTransactions()
+    {
+        $pendingTransactions = Transaction::where('payment_status', 'pending')->get();
+        $updated = 0;
+
+        if (class_exists(MidtransPaymentStatus::class)) {
+            $service = app(MidtransPaymentStatus::class);
+            foreach ($pendingTransactions as $transaction) {
+                if (method_exists($service, 'sync') && $service->sync($transaction)) {
+                    $updated++;
                 }
-            } elseif ($transaction->product) {
-                $transaction->product->increment('stock', $transaction->quantity);
             }
         }
 
-        $transaction->update(['status' => $newStatus]);
-
-        return redirect()->back()->with('success', 'Status transaksi ' . $transaction->transaction_code . ' berhasil diperbarui.');
+        return redirect()->back()->with('success', "Sinkronisasi selesai. {$updated} transaksi berhasil diperbarui.");
     }
 
-    // Menampilkan Riwayat Belanja Pengguna Aktif
-    public function userHistory(Request $request, MidtransPaymentStatus $paymentStatus)
+    // Riwayat Belanja User / Siswa
+    public function userHistory()
     {
-        $paymentStatus->syncPendingForUser($request->user());
-
-        $transactions = Transaction::with(['product.category', 'details.product'])
-            ->where('user_id', $request->user()->getAuthIdentifier())
+        $transactions = Transaction::with(['details.product'])
+            ->where('user_id', Auth::id())
             ->latest()
             ->paginate(10);
 
