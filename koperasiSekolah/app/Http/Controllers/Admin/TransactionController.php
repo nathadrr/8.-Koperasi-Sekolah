@@ -31,27 +31,36 @@ class TransactionController extends Controller
         // Filter status pembayaran
         if ($request->filled('status')) {
             $status = $request->status;
-            if ($status === 'paid') {
+            if (in_array($status, ['paid', 'completed'])) {
                 $query->whereIn('payment_status', ['paid', 'completed', 'settlement']);
             } else {
                 $query->where('payment_status', $status);
             }
         }
 
+        // Filter tanggal
+        if ($request->filled('date')) {
+            $query->whereDate('created_at', $request->date);
+        }
+
         $transactions = $query->latest()->paginate(15)->withQueryString();
 
-        // Statistik ringkasan transaksi
+        // Statistik ringkasan transaksi (lengkap untuk seluruh variabel di reports.blade.php)
         $totalRevenue = Transaction::whereIn('payment_status', ['paid', 'completed', 'settlement'])->sum('total_price');
         $totalTransactions = Transaction::count();
         $paidCount = Transaction::whereIn('payment_status', ['paid', 'completed', 'settlement'])->count();
+        $completedCount = Transaction::whereIn('payment_status', ['paid', 'completed', 'settlement'])->count();
         $pendingCount = Transaction::where('payment_status', 'pending')->count();
+        $cancelledCount = Transaction::whereIn('payment_status', ['cancelled', 'expired', 'failed'])->count();
 
         return view('admin.reports', compact(
             'transactions',
             'totalRevenue',
             'totalTransactions',
             'paidCount',
-            'pendingCount'
+            'completedCount',
+            'pendingCount',
+            'cancelledCount'
         ));
     }
 

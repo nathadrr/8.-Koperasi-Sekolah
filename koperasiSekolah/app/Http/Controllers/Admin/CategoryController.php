@@ -8,10 +8,17 @@ use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
-    // Menampilkan daftar kategori
-    public function index()
+    // Menampilkan daftar kategori dengan pagination (mendukung $categories->total() & $categories->links())
+    public function index(Request $request)
     {
-        $categories = Category::withCount('products')->latest()->get();
+        $query = Category::withCount('products');
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        $categories = $query->latest()->paginate(10)->withQueryString();
+
         return view('admin.categories.index', compact('categories'));
     }
 

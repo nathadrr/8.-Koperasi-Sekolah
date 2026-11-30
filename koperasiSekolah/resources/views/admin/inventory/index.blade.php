@@ -1,80 +1,124 @@
-@extends('layouts.admin')
+<x-admin-layout>
+    <div class="px-6 lg:px-8 pt-6 pb-10 space-y-6">
 
-@section('title', 'Produk')
-@section('page-title', 'Data Produk')
-@section('header-actions')
-    <a href="{{ route('admin.inventory.create') }}" class="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">+ Tambah Produk</a>
-@endsection
+        <!-- Header & Search Bar -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-xl font-extrabold text-blue-950">Inventaris Produk</h1>
+                <p class="text-sm text-slate-500 mt-1">Kelola produk, harga, dan persediaan koperasi sekolah.</p>
+            </div>
 
-@section('content')
-    <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <h2 class="text-xl font-bold tracking-tight text-slate-900">Inventaris Produk</h2>
-            <p class="mt-1 text-sm text-slate-500">Kelola produk, harga, dan persediaan koperasi.</p>
+            <div class="flex flex-wrap items-center gap-3">
+                <form action="{{ route('admin.inventory.index') }}" method="GET" class="flex items-center gap-2 m-0">
+                    <input type="text" name="search" value="{{ request('search') }}"
+                           placeholder="Cari nama produk..."
+                           class="w-48 sm:w-64 px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 focus:outline-none transition">
+                    <button type="submit"
+                            class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition">
+                        Cari
+                    </button>
+                    @if(request('search'))
+                        <a href="{{ route('admin.inventory.index') }}" class="text-xs font-semibold text-rose-600 hover:underline px-1">
+                            Reset
+                        </a>
+                    @endif
+                </form>
+
+                <a href="{{ route('admin.inventory.create') }}"
+                   class="px-5 py-2.5 bg-blue-950 hover:bg-blue-900 text-white text-xs font-bold rounded-xl transition shadow-sm border-b-2 border-amber-400">
+                    + Tambah Produk
+                </a>
+            </div>
         </div>
-        <form action="{{ route('admin.inventory.index') }}" method="GET" class="flex w-full gap-2 sm:w-auto">
-            <label for="product-search" class="sr-only">Cari produk</label>
-            <input id="product-search" type="search" name="search" value="{{ request('search') }}" placeholder="Cari produk..."
-                class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-64">
-            <button type="submit" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Cari</button>
-        </form>
-    </div>
 
-    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[760px] text-left text-sm">
-                <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    <tr>
-                        <th class="px-5 py-3.5">Produk</th>
-                        <th class="px-5 py-3.5">Kategori</th>
-                        <th class="px-5 py-3.5">Harga</th>
-                        <th class="px-5 py-3.5">Stok</th>
-                        <th class="px-5 py-3.5 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($products as $product)
-                        <tr class="transition hover:bg-slate-50/70">
-                            <td class="px-5 py-4">
-                                <div class="flex items-center gap-3">
-                                    <img src="{{ $product->image ? (str_starts_with($product->image, 'http') ? $product->image : asset('storage/'.$product->image)) : 'https://images.unsplash.com/photo-1542816417-0983c9c9ad53?auto=format&fit=crop&w=100&q=80' }}"
-                                        alt="" class="h-11 w-11 rounded-xl border border-slate-100 object-cover">
-                                    <span class="font-semibold text-slate-900">{{ $product->name }}</span>
-                                </div>
-                            </td>
-                            <td class="px-5 py-4 text-slate-600">{{ $product->category->name ?? '-' }}</td>
-                            <td class="px-5 py-4 font-semibold text-slate-900">Rp {{ number_format($product->price, 0, ',', '.') }}</td>
-                            <td class="px-5 py-4">
-                                <span @class([
-                                    'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold',
-                                    'bg-rose-50 text-rose-700' => $product->stock <= 5,
-                                    'bg-emerald-50 text-emerald-700' => $product->stock > 5,
-                                ])>{{ $product->stock }} unit</span>
-                            </td>
-                            <td class="px-5 py-4 text-right">
-                                <div class="inline-flex items-center gap-3">
-                                    <a href="{{ route('admin.inventory.edit', $product) }}" class="font-semibold text-blue-600 hover:underline">Edit</a>
-                                    <form action="{{ route('admin.inventory.destroy', $product) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus produk ini?');">
+        @if(session('success'))
+            <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3.5 rounded-xl text-sm font-medium">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        <!-- Tabel Inventaris Produk -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
+                            <th class="py-4 px-6">Produk</th>
+                            <th class="py-4 px-6">Kategori</th>
+                            <th class="py-4 px-6">Harga</th>
+                            <th class="py-4 px-6">Stok</th>
+                            <th class="py-4 px-6 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-sm">
+                        @forelse($products as $product)
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center gap-3.5">
+                                        @if($product->image_url)
+                                            <img src="{{ $product->image_url }}"
+                                                 alt="{{ $product->name }}"
+                                                 class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-100">
+                                        @else
+                                            <div class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-400 shrink-0">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                                                </svg>
+                                            </div>
+                                        @endif
+                                        <div>
+                                            <p class="font-bold text-slate-900">{{ $product->name }}</p>
+                                            @if($product->description)
+                                                <p class="text-xs text-slate-400 line-clamp-1 max-w-xs mt-0.5">{{ $product->description }}</p>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <span class="px-2.5 py-1 bg-blue-50 text-blue-900 rounded-lg text-xs font-bold">
+                                        {{ $product->category->name ?? 'Umum' }}
+                                    </span>
+                                </td>
+                                <td class="py-4 px-6 font-extrabold text-blue-950">
+                                    Rp {{ number_format($product->price, 0, ',', '.') }}
+                                </td>
+                                <td class="py-4 px-6">
+                                    <span class="px-3 py-1 rounded-full text-xs font-extrabold {{ $product->stock > 5 ? 'bg-emerald-100 text-emerald-800' : ($product->stock > 0 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">
+                                        {{ $product->stock }} unit
+                                    </span>
+                                </td>
+                                <td class="py-4 px-6 text-right space-x-3 whitespace-nowrap">
+                                    <a href="{{ route('admin.inventory.edit', $product->id) }}"
+                                       class="text-blue-900 hover:text-amber-600 font-bold text-xs transition">
+                                        Edit
+                                    </a>
+                                    <form action="{{ route('admin.inventory.destroy', $product->id) }}" method="POST" class="inline-block m-0"
+                                          onsubmit="return confirm('Yakin ingin menghapus produk ini?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="font-semibold text-rose-600 hover:underline">Hapus</button>
+                                        <button type="submit" class="text-rose-600 hover:underline font-bold text-xs">
+                                            Hapus
+                                        </button>
                                     </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="px-5 py-14 text-center">
-                                <p class="font-semibold text-slate-700">{{ request('search') ? 'Produk tidak ditemukan.' : 'Belum ada produk.' }}</p>
-                                <p class="mt-1 text-sm text-slate-500">Tambah produk atau ubah kata kunci pencarian.</p>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="py-12 text-center text-sm text-slate-500">
+                                    Belum ada data produk. Klik <strong>+ Tambah Produk</strong> untuk menambahkan barang baru.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if($products->hasPages())
+                <div class="px-6 py-4 border-t border-slate-100">
+                    {{ $products->links() }}
+                </div>
+            @endif
         </div>
-        @if($products->hasPages())
-            <div class="border-t border-slate-100 px-5 py-4">{{ $products->links() }}</div>
-        @endif
-    </section>
-@endsection
+
+    </div>
+</x-admin-layout>

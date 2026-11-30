@@ -1,61 +1,116 @@
-@extends('layouts.admin')
+<x-admin-layout>
+    <div class="px-6 lg:px-8 pt-6 pb-10 space-y-6">
 
-@section('title', 'Kategori')
-@section('page-title', 'Kelola Kategori')
+        <!-- Header & Search Bar -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-xl font-extrabold text-blue-950">Inventaris Produk</h1>
+                <p class="text-sm text-slate-500 mt-1">Kelola produk, harga, dan persediaan koperasi sekolah.</p>
+            </div>
 
-@section('content')
-    <div class="mb-6">
-        <h2 class="text-xl font-bold tracking-tight text-slate-900">Kategori Produk</h2>
-        <p class="mt-1 text-sm text-slate-500">Atur kelompok produk yang tampil di katalog koperasi.</p>
-    </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <form action="{{ route('admin.inventory.index') }}" method="GET" class="flex items-center gap-2 m-0">
+                    <input type="text" name="search" value="{{ request('search') }}"
+                           placeholder="Cari nama produk..."
+                           class="w-48 sm:w-64 px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 focus:outline-none transition">
+                    <button type="submit"
+                            class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition">
+                        Cari
+                    </button>
+                    @if(request('search'))
+                        <a href="{{ route('admin.inventory.index') }}" class="text-xs font-semibold text-rose-600 hover:underline px-1">
+                            Reset
+                        </a>
+                    @endif
+                </form>
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <section class="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h3 class="font-semibold text-slate-900">Tambah Kategori</h3>
-            <p class="mt-1 text-sm text-slate-500">Nama kategori harus unik.</p>
-            <form action="{{ route('admin.categories.store') }}" method="POST" class="mt-5 space-y-4">
-                @csrf
-                <div>
-                    <label for="category-name" class="mb-1.5 block text-sm font-medium text-slate-700">Nama kategori</label>
-                    <input id="category-name" type="text" name="name" value="{{ old('name') }}" required maxlength="255"
-                        class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
+                <a href="{{ route('admin.inventory.create') }}"
+                   class="px-5 py-2.5 bg-blue-950 hover:bg-blue-900 text-white text-xs font-bold rounded-xl transition shadow-sm border-b-2 border-amber-400">
+                    + Tambah Produk
+                </a>
+            </div>
+        </div>
+
+        @if(session('success'))
+            <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3.5 rounded-xl text-sm font-medium">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        <!-- Tabel Inventaris Produk -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
+                            <th class="py-4 px-6">Produk</th>
+                            <th class="py-4 px-6">Kategori</th>
+                            <th class="py-4 px-6">Harga</th>
+                            <th class="py-4 px-6">Stok</th>
+                            <th class="py-4 px-6 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-sm">
+                        @forelse($products as $product)
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-4 px-6">
+                                    <div class="flex items-center gap-3.5">
+                                        <img src="{{ $product->image_url }}"
+                                             alt="{{ $product->name }}"
+                                             class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-100">
+                                        <div>
+                                            <p class="font-bold text-slate-900">{{ $product->name }}</p>
+                                            @if($product->description)
+                                                <p class="text-xs text-slate-400 line-clamp-1 max-w-xs mt-0.5">{{ $product->description }}</p>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-6">
+                                    <span class="px-2.5 py-1 bg-blue-50 text-blue-900 rounded-lg text-xs font-bold">
+                                        {{ $product->category->name ?? 'Umum' }}
+                                    </span>
+                                </td>
+                                <td class="py-4 px-6 font-extrabold text-blue-950">
+                                    Rp {{ number_format($product->price, 0, ',', '.') }}
+                                </td>
+                                <td class="py-4 px-6">
+                                    <span class="px-3 py-1 rounded-full text-xs font-extrabold {{ $product->stock > 5 ? 'bg-emerald-100 text-emerald-800' : ($product->stock > 0 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">
+                                        {{ $product->stock }} unit
+                                    </span>
+                                </td>
+                                <td class="py-4 px-6 text-right space-x-3 whitespace-nowrap">
+                                    <a href="{{ route('admin.inventory.edit', $product->id) }}"
+                                       class="text-blue-900 hover:text-amber-600 font-bold text-xs transition">
+                                        Edit
+                                    </a>
+                                    <form action="{{ route('admin.inventory.destroy', $product->id) }}" method="POST" class="inline-block m-0"
+                                          onsubmit="return confirm('Yakin ingin menghapus produk ini?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-rose-600 hover:underline font-bold text-xs">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="py-12 text-center text-sm text-slate-500">
+                                    Belum ada data produk. Klik <strong>+ Tambah Produk</strong> untuk menambahkan barang baru.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if($products->hasPages())
+                <div class="px-6 py-4 border-t border-slate-100">
+                    {{ $products->links() }}
                 </div>
-                <button type="submit" class="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">Simpan Kategori</button>
-            </form>
-        </section>
-
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div class="border-b border-slate-100 px-5 py-4">
-                <h3 class="font-semibold text-slate-900">Daftar Kategori</h3>
-                <p class="mt-1 text-xs text-slate-500">{{ $categories->total() }} kategori</p>
-            </div>
-            <div class="divide-y divide-slate-100">
-                @forelse($categories as $category)
-                    <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                        <form action="{{ route('admin.categories.update', $category) }}" method="POST" class="flex min-w-0 flex-1 items-center gap-3">
-                            @csrf
-                            @method('PUT')
-                            <input type="text" name="name" value="{{ $category->name }}" required maxlength="255" aria-label="Nama kategori {{ $category->name }}"
-                                class="min-w-0 flex-1 rounded-lg border border-transparent bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100">
-                            <span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{{ $category->products_count }} produk</span>
-                            <button type="submit" class="shrink-0 text-sm font-semibold text-blue-600 hover:underline">Simpan</button>
-                        </form>
-                        <form action="{{ route('admin.categories.destroy', $category) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus kategori ini?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" @disabled($category->products_count > 0) class="rounded-lg border border-rose-100 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40">Hapus</button>
-                        </form>
-                    </div>
-                @empty
-                    <div class="px-5 py-12 text-center">
-                        <p class="font-semibold text-slate-700">Belum ada kategori.</p>
-                        <p class="mt-1 text-sm text-slate-500">Tambahkan kategori melalui formulir di samping.</p>
-                    </div>
-                @endforelse
-            </div>
-            @if($categories->hasPages())
-                <div class="border-t border-slate-100 px-5 py-4">{{ $categories->links() }}</div>
             @endif
-        </section>
+        </div>
+
     </div>
-@endsection
+</x-admin-layout>

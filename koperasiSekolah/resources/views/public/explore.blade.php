@@ -62,7 +62,7 @@
             @forelse ($products ?? [] as $product)
             <div class="group flex flex-col h-full bg-white rounded-2xl p-4 transition-all duration-300 shadow-sm hover:shadow-xl border border-slate-200/80 hover:border-amber-400 relative">
 
-                <!-- Gambar -->
+                <!-- Gambar / Placeholder Kosong -->
                 <div class="w-full overflow-hidden rounded-xl bg-slate-100 mb-4 relative">
                     @if($product->stock > 0 && $product->stock <= 5)
                         <span class="absolute top-2.5 left-2.5 z-10 bg-amber-400 text-blue-950 text-[10px] font-extrabold px-2.5 py-1 rounded-lg shadow">
@@ -74,8 +74,18 @@
                         </span>
                     @endif
 
-                    <img src="{{ $product->image ? (str_starts_with($product->image, 'http') ? $product->image : asset('storage/'.$product->image)) : 'https://images.unsplash.com/photo-1542816417-0983c9c9ad53?w=500&auto=format&fit=crop&q=80' }}"
-                         alt="{{ $product->name }}" class="h-44 sm:h-52 w-full object-cover object-center group-hover:scale-105 transition-transform duration-500 {{ $product->stock == 0 ? 'grayscale opacity-60' : '' }}">
+                    @if($product->image_url)
+                        <img src="{{ $product->image_url }}"
+                             alt="{{ $product->name }}"
+                             class="h-44 sm:h-52 w-full object-cover object-center group-hover:scale-105 transition-transform duration-500 {{ $product->stock == 0 ? 'grayscale opacity-60' : '' }}">
+                    @else
+                        <div class="h-44 sm:h-52 w-full bg-slate-50 border border-slate-200/60 flex flex-col items-center justify-center text-slate-300 {{ $product->stock == 0 ? 'opacity-60' : '' }}">
+                            <svg class="w-10 h-10 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                            </svg>
+                            <span class="text-[11px] font-medium text-slate-400">Belum ada foto</span>
+                        </div>
+                    @endif
                 </div>
 
                 <!-- Detail -->

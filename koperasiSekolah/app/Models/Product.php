@@ -9,18 +9,31 @@ class Product extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
-        'category_id',
-        'name',
-        'description',
-        'price',
-        'stock',
-        'image',
-    ];
+    protected $guarded = ['id'];
 
-    // Relasi: Satu produk milik satu kategori
     public function category()
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function transactionDetails()
+    {
+        return $this->hasMany(TransactionDetail::class);
+    }
+
+    /**
+     * Mengembalikan URL foto asli yang diunggah admin, atau null jika belum ada foto.
+     */
+    public function getImageUrlAttribute(): ?string
+    {
+        if (empty($this->image)) {
+            return null;
+        }
+
+        if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+            return $this->image;
+        }
+
+        return asset('storage/' . $this->image);
     }
 }

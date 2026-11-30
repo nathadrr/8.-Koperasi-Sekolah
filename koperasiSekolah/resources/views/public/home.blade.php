@@ -96,8 +96,17 @@
                 @foreach($featuredProducts as $product)
                 <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-blue-200 transition flex flex-col h-full group">
                     <div class="w-full overflow-hidden rounded-xl bg-slate-100 mb-4 relative">
-                        <img src="{{ $product->image ? (str_starts_with($product->image, 'http') ? $product->image : asset('storage/'.$product->image)) : 'https://images.unsplash.com/photo-1542816417-0983c9c9ad53?w=500&auto=format&fit=crop&q=80' }}"
-                             alt="{{ $product->name }}" class="h-44 sm:h-48 w-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        @if($product->image_url)
+                            <img src="{{ $product->image_url }}"
+                                 alt="{{ $product->name }}" class="h-44 sm:h-48 w-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        @else
+                            <div class="h-44 sm:h-48 w-full bg-slate-50 border border-slate-200/60 flex flex-col items-center justify-center text-slate-300">
+                                <svg class="w-10 h-10 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                                </svg>
+                                <span class="text-[11px] font-medium text-slate-400">Belum ada foto</span>
+                            </div>
+                        @endif
                     </div>
                     <div class="flex-grow flex flex-col justify-between">
                         <div>
