@@ -129,62 +129,66 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-sm">
-                        @forelse($transactions as$trx)
-                            <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-4 px-6">
-                                    <p class="font-bold text-blue-950">{{ $trx->transaction_code ?? '#' . $trx->id }}</p>
-                                    <p class="text-xs text-slate-400 mt-0.5">{{ $trx->created_at->format('d M Y, H:i') }}</p>
-                                </td>
-                                <td class="py-4 px-6">
-                                    <p class="font-bold text-slate-900">{{ $trx->user->name ?? 'User' }}</p>
-                                    <p class="text-xs text-slate-500">{{ $trx->user->email ?? '-' }}</p>
-                                </td>
-                                <td class="py-4 px-6">
-                                    <ul class="space-y-1 text-xs text-slate-700">
-                                        @forelse($trx->details as$detail)
-                                            <li>
-                                                <span class="font-semibold">{{ $detail->product->name ?? 'Produk' }}</span>
-                                                <span class="text-slate-400">({{ $detail->quantity }}x)</span>
-                                            </li>
-                                        @empty
-                                            <li class="text-slate-400">-</li>
-                                        @endforelse
-                                    </ul>
-                                </td>
-                                <td class="py-4 px-6 font-extrabold text-blue-950 whitespace-nowrap">
-                                    Rp {{ number_format($trx->total_price, 0, ',', '.') }}
-                                </td>
-                                <td class="py-4 px-6 whitespace-nowrap">
-                                    @php $st =$trx->payment_status ?? 'pending'; @endphp
-                                    @if(in_array($st, ['paid', 'completed', 'settlement']))
-                                        <span class="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">Lunas</span>
-                                    @elseif($st === 'pending')
-                                        <span class="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">Pending</span>
-                                    @else
-                                        <span class="px-3 py-1 bg-rose-100 text-rose-800 rounded-full text-xs font-bold">{{ ucfirst($st) }}</span>
-                                    @endif
-                                </td>
-                                <td class="py-4 px-6 text-right whitespace-nowrap">
-                                    <form action="{{ route('admin.transactions.updateStatus', $trx->id) }}" method="POST" class="inline-flex items-center gap-2 m-0">
-                                        @csrf
-                                        @method('PATCH')
-                                        <select name="status" onchange="this.form.submit()"
-                                                class="px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 outline-none">
-                                            <option value="pending" {{ $st === 'pending' ? 'selected' : '' }}>Pending</option>
-                                            <option value="paid" {{ $st === 'paid' ? 'selected' : '' }}>Lunas (Paid)</option>
-                                            <option value="completed" {{ $st === 'completed' ? 'selected' : '' }}>Selesai</option>
-                                            <option value="cancelled" {{ $st === 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
-                                        </select>
-                                    </form>
-                                </td>
-                            </tr>
-                        @empty
+                        @if($transactions->isNotEmpty())
+                            @foreach($transactions as $trx)
+                                <tr class="hover:bg-slate-50/70 transition">
+                                    <td class="py-4 px-6">
+                                        <p class="font-bold text-blue-950">{{ $trx->transaction_code ?? '#' . $trx->id }}</p>
+                                        <p class="text-xs text-slate-400 mt-0.5">{{ $trx->created_at->format('d M Y, H:i') }}</p>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <p class="font-bold text-slate-900">{{ $trx->user->name ?? 'User' }}</p>
+                                        <p class="text-xs text-slate-500">{{ $trx->user->email ?? '-' }}</p>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        @if($trx->details->isNotEmpty())
+                                            <ul class="space-y-1 text-xs text-slate-700">
+                                                @foreach($trx->details as $detail)
+                                                    <li>
+                                                        <span class="font-semibold">{{ $detail->product->name ?? 'Produk' }}</span>
+                                                        <span class="text-slate-400">({{ $detail->quantity }}x)</span>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        @else
+                                            <span class="text-xs text-slate-400">-</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-4 px-6 font-extrabold text-blue-950 whitespace-nowrap">
+                                        Rp {{ number_format($trx->total_price, 0, ',', '.') }}
+                                    </td>
+                                    <td class="py-4 px-6 whitespace-nowrap">
+                                        @php $st = $trx->payment_status ?? 'pending'; @endphp
+                                        @if(in_array($st, ['paid', 'completed', 'settlement']))
+                                            <span class="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">Lunas</span>
+                                        @elseif($st === 'pending')
+                                            <span class="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">Pending</span>
+                                        @else
+                                            <span class="px-3 py-1 bg-rose-100 text-rose-800 rounded-full text-xs font-bold">{{ ucfirst($st) }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-4 px-6 text-right whitespace-nowrap">
+                                        <form action="{{ route('admin.transactions.updateStatus', $trx->id) }}" method="POST" class="inline-flex items-center gap-2 m-0">
+                                            @csrf
+                                            @method('PATCH')
+                                            <select name="status" onchange="this.form.submit()"
+                                                    class="px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 outline-none">
+                                                <option value="pending" {{ $st === 'pending' ? 'selected' : '' }}>Pending</option>
+                                                <option value="paid" {{ $st === 'paid' ? 'selected' : '' }}>Lunas (Paid)</option>
+                                                <option value="completed" {{ $st === 'completed' ? 'selected' : '' }}>Selesai</option>
+                                                <option value="cancelled" {{ $st === 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
+                                            </select>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        @else
                             <tr>
                                 <td colspan="6" class="py-14 text-center text-sm text-slate-500">
                                     Belum ada transaksi untuk filter ini.
                                 </td>
                             </tr>
-                        @endforelse
+                        @endif
                     </tbody>
                 </table>
             </div>
