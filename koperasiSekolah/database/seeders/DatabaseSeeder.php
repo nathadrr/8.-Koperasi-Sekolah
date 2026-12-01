@@ -10,7 +10,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Akun Khusus Super Admin
+        // 1. Akun Super Admin
         User::updateOrCreate(
             ['email' => 'superadmin@stagnes.sch.id'],
             [
@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 2. Akun Operator / Admin Koperasi
+        // 2. Akun Admin Koperasi
         User::updateOrCreate(
             ['email' => 'admin@stagnes.sch.id'],
             [
@@ -30,7 +30,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 3. Akun Siswa Dummy
+        // 3. Akun Siswa / Pembeli
         User::updateOrCreate(
             ['email' => 'siswa@stagnes.sch.id'],
             [
@@ -40,9 +40,9 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Jalankan seeder kategori & produk koperasi
-        if (class_exists(CatalogSeeder::class)) {
-            $this->call(CatalogSeeder::class);
-        }
+        // 4. Data Kategori & Produk Koperasi
+        $this->call([
+            CatalogSeeder::class,
+        ]);
     }
 }
