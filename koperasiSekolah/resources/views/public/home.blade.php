@@ -6,10 +6,6 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-16 md:pt-36 md:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                 
                 <div class="lg:col-span-7 text-center lg:text-left">
-                    <span class="inline-flex items-center gap-2 px-4 py-1.5 bg-amber-400/15 text-amber-300 border border-amber-400/30 font-bold text-xs rounded-full uppercase tracking-widest mb-6">
-                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                        Koperasi Resmi SMPK Santa Agnes
-                    </span>
                     <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight mb-6">
                         Kebutuhan Sekolah Lengkap, <span class="text-amber-400">Cepat & Transparan.</span>
                     </h1>
@@ -60,7 +56,7 @@
                     <h3 class="text-2xl font-extrabold text-blue-950 mt-1">Kategori Utama</h3>
                 </div>
                 <a href="{{ route('explore') }}" class="text-sm font-bold text-blue-900 hover:text-amber-600 transition">
-                    Lihat Semua Katalog &rarr;
+                    Lihat Semua Katalog
                 </a>
             </div>
 
@@ -88,7 +84,7 @@
                     <h3 class="text-2xl font-extrabold text-blue-950 mt-1">Produk Terbaru</h3>
                 </div>
                 <a href="{{ route('explore') }}" class="text-sm font-bold text-blue-900 hover:text-amber-600 transition">
-                    Buka Semua Produk &rarr;
+                    Buka Semua Produk
                 </a>
             </div>
 
