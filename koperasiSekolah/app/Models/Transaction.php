@@ -25,9 +25,4 @@ class Transaction extends Model
     {
         return $this->hasMany(TransactionPaymentAttempt::class);
     }
-
-    public function getStatusAttribute(): ?string
-    {
-        return $this->payment_status;
-    }
 }

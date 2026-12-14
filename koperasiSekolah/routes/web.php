@@ -1,16 +1,16 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\Public\CatalogController;
-use App\Http\Controllers\Public\CartController;
-use App\Http\Controllers\Admin\InventoryController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\TransactionExportController;
-use App\Http\Controllers\Admin\AdminUserController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\MidtransController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Public\CartController;
+use App\Http\Controllers\Public\CatalogController;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 
 // 1. ROUTE PUBLIK
 Route::get('/', [CatalogController::class, 'home'])->name('home');

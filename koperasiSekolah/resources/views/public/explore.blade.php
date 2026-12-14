@@ -1,4 +1,8 @@
 <x-guest-layout>
+    @php
+        $isAdmin = Auth::check() && in_array(Auth::user()->role, ['admin', 'super_admin']);
+    @endphp
+
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
 
         <!-- Header Katalog -->
@@ -106,7 +110,11 @@
                             <span class="text-sm sm:text-base font-extrabold text-blue-950">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
                         </div>
 
-                        @if($product->stock > 0)
+                        @if($isAdmin)
+                            <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">
+                                Stok: {{ $product->stock }}
+                            </span>
+                        @elseif($product->stock > 0)
                             @auth
                                 <form action="{{ route('cart.add', $product->id) }}" method="POST" class="m-0">
                                     @csrf

@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Product;
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -16,21 +16,21 @@ class InventoryController extends Controller
         $periodStart = now()->startOfMonth()->subMonths(5);
         $monthlyTransactions = Transaction::query()
             ->where('created_at', '>=', $periodStart)
-            ->get(['created_at', 'total_price', 'payment_status'])
+            ->get(['created_at', 'total_price', 'status'])
             ->groupBy(fn (Transaction $transaction): string => $transaction->created_at->format('Y-m'));
 
         $monthlySales = collect(range(0, 5))
             ->map(function (int $offset) use ($periodStart, $monthlyTransactions): array {
                 $month = $periodStart->copy()->addMonths($offset);
                 $transactions = $monthlyTransactions->get($month->format('Y-m'), collect());
-                $paidTransactions = $transactions->whereIn('payment_status', ['paid', 'completed', 'settlement']);
+                $paidTransactions = $transactions->whereIn('status', ['paid', 'completed']);
 
                 return [
                     'label' => $month->translatedFormat('M Y'),
                     'revenue' => (float) $paidTransactions->sum('total_price'),
                     'paid' => $paidTransactions->count(),
-                    'pending' => $transactions->where('payment_status', 'pending')->count(),
-                    'cancelled' => $transactions->whereIn('payment_status', ['cancelled', 'expired', 'failed'])->count(),
+                    'pending' => $transactions->where('status', 'pending')->count(),
+                    'cancelled' => $transactions->where('status', 'cancelled')->count(),
                     'total' => $transactions->count(),
                 ];
             });
@@ -41,12 +41,12 @@ class InventoryController extends Controller
         $stats = [
             'products' => Product::count(),
             'categories' => Category::count(),
-            'pending' => Transaction::where('payment_status', 'pending')->count(),
-            'revenue' => Transaction::whereIn('payment_status', ['paid', 'completed', 'settlement'])->sum('total_price'),
+            'pending' => Transaction::where('status', 'pending')->count(),
+            'revenue' => Transaction::whereIn('status', ['paid', 'completed'])->sum('total_price'),
             'lowStock' => Product::where('stock', '<=', 5)->count(),
         ];
 
-        $recentTransactions = Transaction::with(['user'])
+        $recentTransactions = Transaction::with(['user', 'details.product'])
             ->latest()
             ->take(5)
             ->get();
@@ -60,12 +60,11 @@ class InventoryController extends Controller
         ));
     }
 
-    // Menampilkan daftar produk + Fitur Search
     public function index(Request $request)
     {
         $query = Product::with('category');
 
-        if ($request->has('search') && $request->search != '') {
+        if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
@@ -81,14 +80,12 @@ class InventoryController extends Controller
         return view('admin.inventory.index', compact('products'));
     }
 
-    // Form Tambah Produk
     public function create()
     {
         $categories = Category::all();
         return view('admin.inventory.create', compact('categories'));
     }
 
-    // Simpan Produk Baru ke Database
     public function store(Request $request)
     {
         $request->validate([
@@ -100,10 +97,9 @@ class InventoryController extends Controller
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ]);
 
-        $imagePath = null;
-        if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('products', 'public');
-        }
+        $imagePath = $request->hasFile('image')
+            ? $request->file('image')->store('products', 'public')
+            : null;
 
         Product::create([
             'name' => $request->name,
@@ -117,7 +113,6 @@ class InventoryController extends Controller
         return redirect()->route('admin.inventory.index')->with('success', 'Produk berhasil ditambahkan.');
     }
 
-    // Form Edit Produk
     public function edit(Product $inventory)
     {
         $product = $inventory;
@@ -125,7 +120,6 @@ class InventoryController extends Controller
         return view('admin.inventory.edit', compact('product', 'categories'));
     }
 
-    // Update Produk
     public function update(Request $request, Product $inventory)
     {
         $request->validate([
@@ -158,7 +152,6 @@ class InventoryController extends Controller
         return redirect()->route('admin.inventory.index')->with('success', 'Produk berhasil diperbarui.');
     }
 
-    // Hapus Produk
     public function destroy(Product $inventory)
     {
         $product = $inventory;

@@ -26,10 +26,10 @@ class TransactionExportController extends Controller
                 });
             })
             ->when($filters['status'] ?? null, function ($query, $status) {
-                if ($status === 'paid') {
-                    $query->whereIn('payment_status', ['paid', 'completed', 'settlement']);
+                if (in_array($status, ['paid', 'completed'])) {
+                    $query->whereIn('status', ['paid', 'completed']);
                 } else {
-                    $query->where('payment_status', $status);
+                    $query->where('status', $status);
                 }
             })
             ->when($filters['date'] ?? null, fn ($query, $date) => $query->whereDate('created_at', $date))
@@ -62,7 +62,7 @@ class TransactionExportController extends Controller
                 $trx->user->email ?? '-',
                 $itemsList ?: '-',
                 (float) $trx->total_price,
-                strtoupper($trx->payment_status ?? 'PENDING'),
+                strtoupper($trx->status ?? 'PENDING'),
             ];
         }
 
@@ -71,7 +71,6 @@ class TransactionExportController extends Controller
         if ($format === 'csv') {
             return response()->streamDownload(function () use ($headers, $rows) {
                 $handle = fopen('php://output', 'w');
-                // Tambahkan UTF-8 BOM agar karakter terbaca rapi saat dibuka di Microsoft Excel
                 fwrite($handle, "\xEF\xBB\xBF");
                 fputcsv($handle, $headers);
 
@@ -85,7 +84,6 @@ class TransactionExportController extends Controller
             ]);
         }
 
-        // Format XLSX murni menggunakan ZipArchive bawaan PHP (tanpa library tambahan)
         return response()->streamDownload(function () use ($headers, $rows) {
             $tempFile = tempnam(sys_get_temp_dir(), 'xlsx_');
             $zip = new ZipArchive();

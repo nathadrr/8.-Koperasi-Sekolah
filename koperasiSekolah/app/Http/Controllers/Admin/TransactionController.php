@@ -10,12 +10,10 @@ use Illuminate\Support\Facades\Auth;
 
 class TransactionController extends Controller
 {
-    // Halaman Laporan & Data Transaksi Admin
     public function report(Request $request)
     {
         $query = Transaction::with(['user', 'details.product']);
 
-        // Filter pencarian (Kode Transaksi / Nama Siswa)
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -28,43 +26,37 @@ class TransactionController extends Controller
             });
         }
 
-        // Filter status pembayaran
         if ($request->filled('status')) {
             $status = $request->status;
             if (in_array($status, ['paid', 'completed'])) {
-                $query->whereIn('payment_status', ['paid', 'completed', 'settlement']);
+                $query->whereIn('status', ['paid', 'completed']);
             } else {
-                $query->where('payment_status', $status);
+                $query->where('status', $status);
             }
         }
 
-        // Filter tanggal
         if ($request->filled('date')) {
             $query->whereDate('created_at', $request->date);
         }
 
         $transactions = $query->latest()->paginate(15)->withQueryString();
 
-        // Statistik ringkasan transaksi (lengkap untuk seluruh variabel di reports.blade.php)
-        $totalRevenue = Transaction::whereIn('payment_status', ['paid', 'completed', 'settlement'])->sum('total_price');
+        $totalRevenue = Transaction::whereIn('status', ['paid', 'completed'])->sum('total_price');
         $totalTransactions = Transaction::count();
-        $paidCount = Transaction::whereIn('payment_status', ['paid', 'completed', 'settlement'])->count();
-        $completedCount = Transaction::whereIn('payment_status', ['paid', 'completed', 'settlement'])->count();
-        $pendingCount = Transaction::where('payment_status', 'pending')->count();
-        $cancelledCount = Transaction::whereIn('payment_status', ['cancelled', 'expired', 'failed'])->count();
+        $completedCount = Transaction::whereIn('status', ['paid', 'completed'])->count();
+        $pendingCount = Transaction::where('status', 'pending')->count();
+        $cancelledCount = Transaction::where('status', 'cancelled')->count();
 
         return view('admin.reports', compact(
             'transactions',
             'totalRevenue',
             'totalTransactions',
-            'paidCount',
             'completedCount',
             'pendingCount',
             'cancelledCount'
         ));
     }
 
-    // Update Status Transaksi oleh Admin
     public function updateStatus(Request $request, Transaction $transaction)
     {
         $request->validate([
@@ -72,16 +64,15 @@ class TransactionController extends Controller
         ]);
 
         $transaction->update([
-            'payment_status' => $request->status,
+            'status' => $request->status,
         ]);
 
         return redirect()->back()->with('success', 'Status transaksi berhasil diperbarui.');
     }
 
-    // Sinkronisasi Transaksi Pending dengan Midtrans
     public function syncPendingTransactions()
     {
-        $pendingTransactions = Transaction::where('payment_status', 'pending')->get();
+        $pendingTransactions = Transaction::where('status', 'pending')->get();
         $updated = 0;
 
         if (class_exists(MidtransPaymentStatus::class)) {
@@ -96,9 +87,12 @@ class TransactionController extends Controller
         return redirect()->back()->with('success', "Sinkronisasi selesai. {$updated} transaksi berhasil diperbarui.");
     }
 
-    // Riwayat Belanja User / Siswa
     public function userHistory()
     {
+        if (in_array(Auth::user()->role, ['admin', 'super_admin'])) {
+            return redirect()->route('admin.dashboard');
+        }
+
         $transactions = Transaction::with(['details.product'])
             ->where('user_id', Auth::id())
             ->latest()
