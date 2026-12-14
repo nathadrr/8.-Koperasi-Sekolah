@@ -16,19 +16,50 @@
         }
     </style>
 </head>
-<body class="m-0 p-0 bg-slate-50 flex h-screen overflow-hidden text-slate-800">
+<body class="m-0 p-0 bg-slate-50 flex flex-col lg:flex-row min-h-screen lg:h-screen lg:overflow-hidden text-slate-800" x-data="{ sidebarOpen: false }">
 
-    <!-- Sidebar Navy Blue -->
-    <aside class="w-56 bg-blue-950 text-white flex flex-col shrink-0 border-r border-blue-900">
-        <!-- Brand Header -->
-        <div class="flex items-center gap-2.5 px-4 py-4 border-b border-blue-900/80">
-            <img src="{{ asset('images/Logo_Sekolah.png') }}" alt="Logo Sekolah" class="w-9 h-9 object-contain bg-white rounded-xl p-1 shadow shrink-0">
-            <div class="min-w-0">
-                <span class="block text-xs font-extrabold text-white truncate">Koperasi St. Agnes</span>
-                <span class="inline-block mt-1 px-2 py-0.5 text-[9px] font-extrabold rounded uppercase tracking-wider {{ Auth::user()->role === 'super_admin' ? 'bg-amber-400 text-blue-950' : 'bg-blue-800 text-blue-200' }}">
+    <!-- Top Header Khusus Mobile -->
+    <div class="lg:hidden bg-blue-950 text-white px-4 py-3 flex items-center justify-between border-b border-blue-900 sticky top-0 z-30">
+        <div class="flex items-center gap-2.5">
+            <img src="{{ asset('images/Logo_Sekolah.png') }}" alt="Logo Sekolah" class="w-8 h-8 object-contain bg-white rounded-lg p-1">
+            <div>
+                <span class="block text-xs font-extrabold leading-tight">Koperasi St. Agnes</span>
+                <span class="text-[9px] font-bold uppercase text-amber-400">
                     {{ Auth::user()->role === 'super_admin' ? 'Super Admin' : 'Admin Koperasi' }}
                 </span>
             </div>
+        </div>
+        <button type="button" @click="sidebarOpen = !sidebarOpen"
+                class="p-2 rounded-xl bg-blue-900/80 text-white hover:bg-blue-800">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Backdrop Mobile -->
+    <div x-show="sidebarOpen" @click="sidebarOpen = false" style="display: none;"
+         class="fixed inset-0 bg-slate-900/50 z-40 lg:hidden"></div>
+
+    <!-- Sidebar Navy Blue (Drawer di HP, Tetap di Desktop) -->
+    <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+           class="fixed inset-y-0 left-0 z-50 w-60 lg:w-56 bg-blue-950 text-white flex flex-col shrink-0 border-r border-blue-900 transform transition-transform duration-200 ease-in-out lg:static lg:translate-x-0">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between px-4 py-4 border-b border-blue-900/80">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <img src="{{ asset('images/Logo_Sekolah.png') }}" alt="Logo Sekolah" class="w-9 h-9 object-contain bg-white rounded-xl p-1 shadow shrink-0">
+                <div class="min-w-0">
+                    <span class="block text-xs font-extrabold text-white truncate">Koperasi St. Agnes</span>
+                    <span class="inline-block mt-1 px-2 py-0.5 text-[9px] font-extrabold rounded uppercase tracking-wider {{ Auth::user()->role === 'super_admin' ? 'bg-amber-400 text-blue-950' : 'bg-blue-800 text-blue-200' }}">
+                        {{ Auth::user()->role === 'super_admin' ? 'Super Admin' : 'Admin Koperasi' }}
+                    </span>
+                </div>
+            </div>
+            <button type="button" @click="sidebarOpen = false" class="lg:hidden text-blue-200 hover:text-white p-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
         </div>
 
         <!-- Menu Navigasi -->
@@ -63,11 +94,22 @@
                 </div>
             @endif
         </nav>
-
+        
         <!-- Footer Profil & Logout -->
         <div class="p-3 border-t border-blue-900/80 bg-blue-950/60 space-y-1.5">
             <a href="{{ route('explore') }}" class="block w-full text-center px-3 py-2 text-xs font-semibold text-blue-200 hover:text-white bg-blue-900/60 hover:bg-blue-800 rounded-xl transition">
                 Lihat Halaman Katalog
+            </a>
+            <a href="{{ route('profile.edit') }}"
+            class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition
+                    {{ request()->routeIs('profile.edit')
+                        ? 'bg-amber-400 text-blue-950 shadow-sm'
+                        : 'text-blue-100 hover:bg-blue-900/70 hover:text-white' }}">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+                </svg>
+                <span>Profil Saya</span>
             </a>
             <form method="POST" action="{{ route('logout') }}" class="m-0">
                 @csrf
@@ -79,7 +121,7 @@
     </aside>
 
     <!-- Konten Utama -->
-    <main class="flex-1 flex flex-col h-screen overflow-y-auto bg-slate-50">
+    <main class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-y-auto bg-slate-50">
         {{ $slot ?? '' }}
         @yield('content')
     </main>

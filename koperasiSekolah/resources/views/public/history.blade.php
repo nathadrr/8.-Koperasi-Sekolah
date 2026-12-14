@@ -1,146 +1,152 @@
 <x-guest-layout>
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        
-        <div class="flex items-center justify-between mb-8">
-            <h1 class="text-2xl font-bold text-gray-900">Riwayat Belanja Saya</h1>
-            <a href="{{ route('explore') }}" class="text-sm font-semibold text-blue-600 hover:underline">+ Pesan Barang Lagi</a>
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+
+        <div class="mb-6">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-blue-950">Riwayat Belanja Saya</h1>
+            <p class="text-sm text-slate-500 mt-1">Pantau status pesanan, bayar via QRIS/Transfer, atau tunjukkan kode transaksi di koperasi.</p>
         </div>
 
         @if(session('success'))
-            <div class="mb-6 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl text-sm">
+            <div class="mb-5 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3.5 rounded-2xl text-sm font-medium">
                 {{ session('success') }}
             </div>
         @endif
+        @if(session('error'))
+            <div class="mb-5 bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3.5 rounded-2xl text-sm font-medium">
+                {{ session('error') }}
+            </div>
+        @endif
 
-        <div class="bg-white/80 backdrop-blur-md rounded-2xl border border-white shadow-sm overflow-hidden">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="bg-gray-50/50 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        <th class="py-4 px-6">Kode & Tanggal</th>
-                        <th class="py-4 px-6">Barang</th>
-                        <th class="py-4 px-6">Total Harga</th>
-                        <th class="py-4 px-6">Status Pesanan</th>
-                        <th class="py-4 px-6">Pembayaran</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 text-sm">
-                    @forelse($transactions as $trx)
-                    <tr class="hover:bg-white/50 transition">
-                        <td class="py-4 px-6">
-                            <span class="font-bold text-gray-900 block">{{ $trx->transaction_code }}</span>
-                            <span class="text-xs text-gray-400">{{ $trx->created_at->format('d M Y, H:i') }} WIB</span>
-                        </td>
-                        <td class="py-4 px-6">
-                            @forelse($trx->details as $detail)
-                                <span class="font-medium text-gray-900 block">{{ $detail->product->name ?? 'Produk Dihapus' }}</span>
-                                <span class="text-xs text-gray-500 block">{{ $detail->quantity }} unit</span>
-                            @empty
-                                <span class="font-medium text-gray-900 block">{{ $trx->product->name ?? 'Produk Dihapus' }}</span>
-                                <span class="text-xs text-gray-500">{{ $trx->quantity }} unit</span>
-                            @endforelse
-                        </td>
-                        <td class="py-4 px-6 font-bold text-gray-900">
-                            Rp {{ number_format($trx->total_price, 0, ',', '.') }}
-                        </td>
-                        <td class="py-4 px-6">
-                            @if($trx->status === 'pending')
-                                <span class="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-xs font-bold">Menunggu Pembayaran</span>
-                            @elseif($trx->status === 'paid')
-                                <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold">Lunas</span>
-                            @elseif($trx->status === 'completed')
-                                <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold">Selesai</span>
-                            @elseif($trx->status === 'cancelled' && $trx->payment_method === 'midtrans')
-                                <span class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold">Dibatalkan / Kedaluwarsa</span>
+        <div class="space-y-4">
+            @forelse($transactions as $trx)
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                        <div>
+                            <span class="text-xs font-extrabold text-blue-950 bg-blue-50 px-3 py-1 rounded-lg">
+                                {{ $trx->transaction_code ?? '#' . $trx->id }}
+                            </span>
+                            <p class="text-xs text-slate-400 mt-1.5">{{ $trx->created_at->format('d M Y, H:i') }} WIB</p>
+                        </div>
+
+                        <div>
+                            @php $st = $trx->status ?? 'pending'; @endphp
+                            @if(in_array($st, ['paid', 'completed']))
+                                <span class="inline-block px-3.5 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-extrabold">
+                                    Lunas / Selesai
+                                </span>
+                            @elseif($st === 'pending')
+                                <span class="inline-block px-3.5 py-1 bg-amber-100 text-amber-900 rounded-full text-xs font-extrabold">
+                                    Menunggu Pembayaran
+                                </span>
                             @else
-                                <span class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold">Dibatalkan</span>
+                                <span class="inline-block px-3.5 py-1 bg-rose-100 text-rose-800 rounded-full text-xs font-extrabold">
+                                    Dibatalkan
+                                </span>
                             @endif
-                        </td>
-                        <td class="py-4 px-6">
-                            @if($trx->status === 'pending' && $trx->payment_method === 'midtrans')
-                                <button
-                                    type="button"
-                                    class="retry-payment rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
-                                    data-url="{{ route('midtrans.retry', $trx) }}">
-                                    Bayar Sekarang
+                        </div>
+                    </div>
+
+                    <div class="py-4 space-y-2">
+                        @foreach($trx->details as $detail)
+                            @php
+                                $itemPrice = $detail->unit_price ?? $detail->price ?? ($detail->product->price ?? 0);
+                            @endphp
+                            <div class="flex items-center justify-between text-xs sm:text-sm">
+                                <span class="text-slate-700 font-medium">
+                                    {{ $detail->product->name ?? 'Produk' }}
+                                    <span class="text-slate-400 font-bold">({{ $detail->quantity }}x)</span>
+                                </span>
+                                <span class="font-bold text-slate-900">
+                                    Rp {{ number_format($itemPrice * $detail->quantity, 0, ',', '.') }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-[11px] uppercase font-bold text-slate-400 block">Total Pembayaran</span>
+                            <span class="text-base sm:text-lg font-extrabold text-blue-950">
+                                Rp {{ number_format($trx->total_price, 0, ',', '.') }}
+                            </span>
+                        </div>
+
+                        @if($st === 'pending')
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                                <button type="button"
+                                        onclick="retryMidtrans('{{ route('midtrans.retry', $trx->id) }}', this)"
+                                        class="px-4 py-2.5 bg-blue-950 hover:bg-blue-900 text-white text-xs font-extrabold rounded-xl transition shadow-sm border-b-2 border-amber-400">
+                                    Bayar Online (QRIS)
                                 </button>
-                                <p class="payment-message mt-2 text-xs text-gray-500" role="status" aria-live="polite"></p>
-                            @elseif($trx->payment_method === 'midtrans')
-                                <span class="text-xs text-gray-500">Midtrans</span>
-                            @else
-                                <span class="text-xs text-gray-500">Tunai</span>
-                            @endif
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="5" class="py-12 text-center text-gray-500">Anda belum memiliki riwayat pesanan.</td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                                <span class="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 px-3 py-2 rounded-xl text-center">
+                                    Atau tunai di koperasi: <strong>{{ $trx->transaction_code ?? '#' . $trx->id }}</strong>
+                                </span>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="bg-white rounded-3xl border border-slate-200/80 p-12 text-center shadow-sm">
+                    <h2 class="text-lg font-extrabold text-blue-950">Belum Ada Riwayat Transaksi</h2>
+                    <p class="text-sm text-slate-500 mt-1 mb-6">Pesanan yang kamu buat akan otomatis tercatat di halaman ini.</p>
+                    <a href="{{ route('explore') }}"
+                       class="inline-block px-6 py-3 bg-blue-950 hover:bg-amber-400 text-white hover:text-blue-950 text-xs font-extrabold rounded-xl transition">
+                        Mulai Belanja
+                    </a>
+                </div>
+            @endforelse
+        </div>
 
-            <div class="p-4 border-t border-gray-100">
+        @if($transactions->hasPages())
+            <div class="mt-8">
                 {{ $transactions->links() }}
             </div>
-        </div>
+        @endif
 
     </div>
 
-    @if(config('services.midtrans.client_key') && $transactions->contains(fn ($transaction) => $transaction->status === 'pending' && $transaction->payment_method === 'midtrans'))
-        <script
-            src="{{ config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}"
-            data-client-key="{{ config('services.midtrans.client_key') }}">
-        </script>
-        <script>
-            document.querySelectorAll('.retry-payment').forEach((button) => {
-                button.addEventListener('click', async () => {
-                    const message = button.parentElement.querySelector('.payment-message');
-                    button.disabled = true;
-                    message.textContent = 'Menyiapkan pembayaran...';
+    @php
+        $snapUrl = config('midtrans.is_production', env('MIDTRANS_IS_PRODUCTION', false))
+            ? 'https://app.midtrans.com/snap/snap.js'
+            : 'https://app.sandbox.midtrans.com/snap/snap.js';
+        $clientKey = config('midtrans.client_key', env('MIDTRANS_CLIENT_KEY'));
+    @endphp
+    <script src="{{ $snapUrl }}" data-client-key="{{ $clientKey }}"></script>
+    <script>
+        async function retryMidtrans(url, btn) {
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Memuat...';
 
-                    try {
-                        if (!window.snap) {
-                            throw new Error('Layanan pembayaran belum siap. Muat ulang halaman dan coba lagi.');
-                        }
-
-                        const response = await fetch(button.dataset.url, {
-                            method: 'POST',
-                            headers: {
-                                'Accept': 'application/json',
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': @json(csrf_token()),
-                            },
-                        });
-                        const data = await response.json();
-
-                        if (!response.ok || !data.success || !data.token) {
-                            throw new Error(data.message || 'Tidak dapat menyiapkan pembayaran.');
-                        }
-
-                        window.snap.pay(data.token, {
-                            onSuccess: () => {
-                                message.textContent = 'Pembayaran berhasil. Memperbarui status pesanan...';
-                                window.setTimeout(() => window.location.reload(), 2000);
-                            },
-                            onPending: () => {
-                                message.textContent = 'Pembayaran menunggu konfirmasi. Riwayat akan diperbarui.';
-                                button.disabled = false;
-                            },
-                            onError: () => {
-                                message.textContent = 'Pembayaran gagal. Silakan coba kembali.';
-                                button.disabled = false;
-                            },
-                            onClose: () => {
-                                message.textContent = 'Pembayaran belum selesai. Anda dapat mencoba lagi kapan saja.';
-                                button.disabled = false;
-                            },
-                        });
-                    } catch (error) {
-                        message.textContent = error.message || 'Terjadi kesalahan saat menyiapkan pembayaran.';
-                        button.disabled = false;
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
                     }
                 });
-            });
-        </script>
-    @endif
+                const data = await res.json();
+
+                if (!res.ok || !data.snap_token) {
+                    throw new Error(data.message || 'Gagal membuka pop-up pembayaran.');
+                }
+
+                window.snap.pay(data.snap_token, {
+                    onSuccess: () => window.location.reload(),
+                    onPending: () => window.location.reload(),
+                    onError: () => window.location.reload(),
+                    onClose: () => {
+                        btn.disabled = false;
+                        btn.innerText = originalText;
+                    }
+                });
+            } catch (e) {
+                alert(e.message);
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        }
+    </script>
 </x-guest-layout>

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 // 1. ROUTE PUBLIK
 Route::get('/', [CatalogController::class, 'home'])->name('home');
 Route::get('/explore', [CatalogController::class, 'index'])->name('explore');
+Route::get('/products/{product}', [CatalogController::class, 'show'])->name('products.show');
 Route::post('/midtrans/notification', [MidtransController::class, 'notification'])
     ->name('midtrans.notification');
 

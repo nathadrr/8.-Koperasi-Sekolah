@@ -1,4 +1,8 @@
 <x-guest-layout>
+    @php
+        $isAdmin = Auth::check() && in_array(Auth::user()->role, ['admin', 'super_admin']);
+    @endphp
+
     <div class="w-full">
 
         <!-- Hero Section -->
@@ -6,6 +10,10 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-16 md:pt-36 md:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                 
                 <div class="lg:col-span-7 text-center lg:text-left">
+                    <span class="inline-flex items-center gap-2 px-4 py-1.5 bg-amber-400/15 text-amber-300 border border-amber-400/30 font-bold text-xs rounded-full uppercase tracking-widest mb-6">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        Koperasi Resmi SMPK Santa Agnes
+                    </span>
                     <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight mb-6">
                         Kebutuhan Sekolah Lengkap, <span class="text-amber-400">Cepat & Transparan.</span>
                     </h1>
@@ -56,7 +64,7 @@
                     <h3 class="text-2xl font-extrabold text-blue-950 mt-1">Kategori Utama</h3>
                 </div>
                 <a href="{{ route('explore') }}" class="text-sm font-bold text-blue-900 hover:text-amber-600 transition">
-                    Lihat Semua Katalog
+                    Lihat Semua Katalog &rarr;
                 </a>
             </div>
 
@@ -84,39 +92,60 @@
                     <h3 class="text-2xl font-extrabold text-blue-950 mt-1">Produk Terbaru</h3>
                 </div>
                 <a href="{{ route('explore') }}" class="text-sm font-bold text-blue-900 hover:text-amber-600 transition">
-                    Buka Semua Produk
+                    Buka Semua Produk &rarr;
                 </a>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
                 @foreach($featuredProducts as $product)
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-blue-200 transition flex flex-col h-full group">
-                    <div class="w-full overflow-hidden rounded-xl bg-slate-100 mb-4 relative">
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-amber-400 transition flex flex-col h-full group">
+                    <a href="{{ route('products.show', $product->id) }}" class="block w-full overflow-hidden rounded-xl bg-slate-100 mb-3.5 relative">
                         @if($product->image_url)
                             <img src="{{ $product->image_url }}"
-                                 alt="{{ $product->name }}" class="h-44 sm:h-48 w-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                 alt="{{ $product->name }}" class="h-40 sm:h-48 w-full object-cover group-hover:scale-105 transition-transform duration-500">
                         @else
-                            <div class="h-44 sm:h-48 w-full bg-slate-50 border border-slate-200/60 flex flex-col items-center justify-center text-slate-300">
-                                <svg class="w-10 h-10 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div class="h-40 sm:h-48 w-full bg-slate-50 border border-slate-200/60 flex flex-col items-center justify-center text-slate-300">
+                                <svg class="w-9 h-9 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
                                 </svg>
                                 <span class="text-[11px] font-medium text-slate-400">Belum ada foto</span>
                             </div>
                         @endif
-                    </div>
+                    </a>
                     <div class="flex-grow flex flex-col justify-between">
                         <div>
                             <span class="inline-block text-[10px] font-bold text-blue-900 bg-blue-50 px-2.5 py-0.5 rounded-md uppercase tracking-wider mb-1.5">
                                 {{ $product->category->name ?? 'Umum' }}
                             </span>
-                            <h4 class="text-sm font-bold text-slate-900 line-clamp-2 mb-2">{{ $product->name }}</h4>
-                        </div>
-                        <div class="flex items-center justify-between pt-3 border-t border-slate-100">
-                            <span class="font-extrabold text-blue-950 text-sm">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
-                            <a href="{{ route('explore', ['category' => $product->category_id]) }}"
-                               class="text-xs font-bold text-blue-950 bg-amber-400/90 hover:bg-amber-400 px-3 py-1.5 rounded-lg transition">
-                                Lihat
+                            <a href="{{ route('products.show', $product->id) }}" class="block">
+                                <h4 class="text-sm font-bold text-slate-900 hover:text-blue-900 line-clamp-2 mb-2">{{ $product->name }}</h4>
                             </a>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="font-extrabold text-blue-950 text-sm">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
+                                <a href="{{ route('products.show', $product->id) }}"
+                                   class="text-[11px] font-bold text-slate-600 hover:text-blue-950 underline">
+                                    Detail
+                                </a>
+                            </div>
+
+                            @if(!$isAdmin && $product->stock > 0)
+                                @auth
+                                    <form action="{{ route('cart.add', $product->id) }}" method="POST" class="m-0">
+                                        @csrf
+                                        <button type="submit"
+                                                class="w-full py-2 rounded-xl bg-blue-950 hover:bg-amber-400 text-white hover:text-blue-950 text-xs font-extrabold transition shadow-sm">
+                                            + Keranjang
+                                        </button>
+                                    </form>
+                                @else
+                                    <a href="{{ route('login') }}"
+                                       class="block w-full py-2 text-center rounded-xl bg-blue-950 hover:bg-amber-400 text-white hover:text-blue-950 text-xs font-extrabold transition shadow-sm">
+                                        + Keranjang
+                                    </a>
+                                @endauth
+                            @endif
                         </div>
                     </div>
                 </div>

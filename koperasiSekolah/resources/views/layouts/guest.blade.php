@@ -16,7 +16,7 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased flex flex-col min-h-screen" x-data="{ mobileMenuOpen: false }">
+<body class="bg-slate-50 text-slate-800 antialiased flex flex-col min-h-screen overflow-x-hidden" x-data="{ mobileMenuOpen: false }">
 
     @php
         $isHome = request()->routeIs('home');
@@ -26,33 +26,52 @@
             : 0;
     @endphp
 
+    <!-- Floating Toast Notifikasi (Desktop & Mobile) -->
+    @if(session('cart_added'))
+        <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 5000)"
+             class="fixed bottom-5 right-4 left-4 sm:left-auto sm:w-96 z-50 bg-blue-950 text-white p-4 rounded-2xl shadow-2xl border-2 border-amber-400 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-amber-400 text-blue-950 flex items-center justify-center shrink-0 font-extrabold">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <p class="text-xs font-bold leading-snug">{{ session('cart_added') }}</p>
+            </div>
+            <a href="{{ route('cart.index') }}"
+               class="shrink-0 px-3 py-2 bg-amber-400 hover:bg-amber-300 text-blue-950 text-[11px] font-extrabold rounded-xl transition">
+                Keranjang ({{ $cartCount }})
+            </a>
+        </div>
+    @endif
+
     <!-- Transparent Glassmorphism Navbar (Ikut ter-scroll ke atas) -->
-    <header class="absolute top-4 inset-x-0 z-50 px-4 sm:px-6 lg:px-8 pointer-events-none">
-        <nav class="max-w-7xl mx-auto backdrop-blur-md rounded-2xl px-4 sm:px-6 py-3 pointer-events-auto transition {{ $isHome ? 'bg-white/10 border border-white/20 text-white' : 'bg-white/40 border border-slate-200/70 text-blue-950' }}">
-            <div class="flex items-center justify-between gap-4">
+    <header class="absolute top-4 inset-x-0 z-40 px-4 sm:px-6 lg:px-8 pointer-events-none">
+        <nav class="max-w-7xl mx-auto backdrop-blur-md rounded-2xl px-4 sm:px-6 py-3 pointer-events-auto transition {{ $isHome ? 'bg-white/10 border border-white/20 text-white' : 'bg-white/60 border border-slate-200/80 text-blue-950' }}">
+            <div class="flex items-center justify-between gap-3">
 
                 <!-- Brand Logo & Nama Sekolah -->
-                <a href="{{ route('home') }}" class="flex items-center gap-3 shrink-0 group">
+                <a href="{{ route('home') }}" class="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
                     <img src="{{ asset('images/Logo_Sekolah.png') }}" alt="Logo SMPK St. Agnes"
-                         class="w-10 h-10 object-contain rounded-xl bg-white p-1 shadow-sm group-hover:scale-105 transition">
+                         class="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-xl bg-white p-1 shadow-sm group-hover:scale-105 transition">
                     <div>
-                        <span class="block text-sm sm:text-base font-extrabold leading-tight {{ $isHome ? 'text-white' : 'text-blue-950' }}">
+                        <span class="block text-xs sm:text-base font-extrabold leading-tight {{ $isHome ? 'text-white' : 'text-blue-950' }}">
                             Koperasi St. Agnes
                         </span>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider {{ $isHome ? 'text-amber-300' : 'text-amber-600' }}">
+                        <span class="block text-[9px] sm:text-[10px] font-bold uppercase tracking-wider {{ $isHome ? 'text-amber-300' : 'text-amber-600' }}">
                             SMPK Santa Agnes Surabaya
                         </span>
                     </div>
                 </a>
 
                 <!-- Menu Navigasi Tengah (Desktop) -->
-                <div class="hidden md:flex items-center gap-1.5 p-1 rounded-xl border {{ $isHome ? 'bg-white/10 border-white/15' : 'bg-slate-200/50 border-slate-200/60' }}">
+                <div class="hidden md:flex items-center gap-1.5 p-1 rounded-xl border {{ $isHome ? 'bg-white/10 border-white/15' : 'bg-slate-200/60 border-slate-200/70' }}">
                     <a href="{{ route('home') }}"
                        class="px-4 py-2 rounded-lg text-xs font-bold transition {{ request()->routeIs('home') ? 'bg-amber-400 text-blue-950 shadow-sm' : ($isHome ? 'text-white/90 hover:text-white hover:bg-white/10' : 'text-slate-700 hover:text-blue-950') }}">
                         Beranda
                     </a>
                     <a href="{{ route('explore') }}"
-                       class="px-4 py-2 rounded-lg text-xs font-bold transition {{ request()->routeIs('explore') ? 'bg-blue-950 text-amber-400 shadow-sm' : ($isHome ? 'text-white/90 hover:text-white hover:bg-white/10' : 'text-slate-700 hover:text-blue-950') }}">
+                       class="px-4 py-2 rounded-lg text-xs font-bold transition {{ request()->routeIs('explore') || request()->routeIs('products.show') ? 'bg-blue-950 text-amber-400 shadow-sm' : ($isHome ? 'text-white/90 hover:text-white hover:bg-white/10' : 'text-slate-700 hover:text-blue-950') }}">
                         Katalog Barang
                     </a>
                     @if(Auth::check() && !$isAdmin)
@@ -63,12 +82,12 @@
                     @endif
                 </div>
 
-                <!-- Menu Kanan (Cart / Panel Admin / Auth) -->
+                <!-- Menu Kanan (Desktop) -->
                 <div class="hidden md:flex items-center gap-3">
                     @auth
                         @if($isAdmin)
                             <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider {{ $isHome ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : 'bg-amber-100 text-amber-900' }}">
-                                Mode {{ Auth::user()->role === 'super_admin' ? 'Super Admin' : 'Admin' }}
+                                Mode Pratinjau {{ Auth::user()->role === 'super_admin' ? 'Super Admin' : 'Admin' }}
                             </span>
                             <a href="{{ route('admin.dashboard') }}"
                                class="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-blue-950 text-xs font-extrabold rounded-xl transition shadow-sm">
@@ -76,21 +95,19 @@
                             </a>
                         @else
                             <a href="{{ route('cart.index') }}"
-                               class="relative inline-flex items-center gap-2 px-4 py-2.5 text-xs font-extrabold rounded-xl transition {{ $isHome ? 'bg-white/15 hover:bg-amber-400 text-white hover:text-blue-950 border border-white/20' : 'bg-slate-200/70 hover:bg-amber-400 text-blue-950' }}">
+                               class="relative inline-flex items-center gap-2 px-4 py-2.5 text-xs font-extrabold rounded-xl transition {{ $cartCount > 0 ? 'bg-amber-400 text-blue-950 shadow-sm' : ($isHome ? 'bg-white/15 hover:bg-amber-400 text-white hover:text-blue-950 border border-white/20' : 'bg-slate-200/80 hover:bg-amber-400 text-blue-950') }}">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
                                 </svg>
                                 <span>Keranjang</span>
-                                @if($cartCount > 0)
-                                    <span class="px-2 py-0.5 text-[10px] font-extrabold bg-amber-400 text-blue-950 rounded-full">
-                                        {{ $cartCount }}
-                                    </span>
-                                @endif
+                                <span class="px-2 py-0.5 text-[10px] font-extrabold bg-blue-950 text-amber-400 rounded-full">
+                                    {{ $cartCount }}
+                                </span>
                             </a>
 
                             <div x-data="{ open: false }" class="relative">
                                 <button @click="open = !open" type="button"
-                                        class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $isHome ? 'bg-white/15 hover:bg-white/25 border border-white/20 text-white' : 'bg-white/70 border border-slate-200 hover:border-blue-900 text-slate-800' }}">
+                                        class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $isHome ? 'bg-white/15 hover:bg-white/25 border border-white/20 text-white' : 'bg-white/80 border border-slate-200 hover:border-blue-900 text-slate-800' }}">
                                     <span>{{ Auth::user()->name }}</span>
                                     <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
@@ -118,21 +135,35 @@
                         </a>
                         <a href="{{ route('register') }}"
                            class="px-5 py-2.5 text-xs font-extrabold rounded-xl transition shadow-sm {{ $isHome ? 'bg-amber-400 hover:bg-amber-300 text-blue-950' : 'bg-blue-950 hover:bg-blue-900 text-white border-b-2 border-amber-400' }}">
-                            Daftar Siswa
+                            Daftar Guru/Siswa
                         </a>
                     @endauth
                 </div>
 
-                <!-- Tombol Hamburger Mobile -->
-                <button @click="mobileMenuOpen = !mobileMenuOpen" type="button"
-                        class="md:hidden p-2 rounded-xl transition {{ $isHome ? 'text-white hover:bg-white/15' : 'text-blue-950 hover:bg-slate-200/60' }}">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-                    </svg>
-                </button>
+                <!-- Menu Kanan Mobile (Ikon Keranjang + Angka Terlihat Langsung + Hamburger) -->
+                <div class="flex md:hidden items-center gap-2">
+                    @if(Auth::check() && !$isAdmin)
+                        <a href="{{ route('cart.index') }}"
+                           class="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold transition {{ $cartCount > 0 ? 'bg-amber-400 text-blue-950' : ($isHome ? 'bg-white/15 text-white border border-white/20' : 'bg-slate-200/80 text-blue-950') }}">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                            <span class="px-1.5 py-0.2 text-[10px] font-extrabold bg-blue-950 text-amber-400 rounded-full">
+                                {{ $cartCount }}
+                            </span>
+                        </a>
+                    @endif
+
+                    <button @click="mobileMenuOpen = !mobileMenuOpen" type="button"
+                            class="p-2 rounded-xl transition {{ $isHome ? 'text-white hover:bg-white/15' : 'text-blue-950 hover:bg-slate-200/60' }}">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
             </div>
 
-            <!-- Menu Mobile -->
+            <!-- Menu Dropdown Mobile -->
             <div x-show="mobileMenuOpen" style="display: none;"
                  class="md:hidden mt-3 pt-3 border-t space-y-1.5 {{ $isHome ? 'border-white/20' : 'border-slate-200/80' }}">
                 <a href="{{ route('home') }}"
@@ -140,7 +171,7 @@
                     Beranda
                 </a>
                 <a href="{{ route('explore') }}"
-                   class="block px-3.5 py-2 rounded-xl text-xs font-bold {{ request()->routeIs('explore') ? 'bg-blue-950 text-amber-400' : ($isHome ? 'text-white' : 'text-slate-700') }}">
+                   class="block px-3.5 py-2 rounded-xl text-xs font-bold {{ request()->routeIs('explore') || request()->routeIs('products.show') ? 'bg-blue-950 text-amber-400' : ($isHome ? 'text-white' : 'text-slate-700') }}">
                     Katalog Barang
                 </a>
 
@@ -150,8 +181,9 @@
                             &larr; Kembali ke Panel Admin
                         </a>
                     @else
-                        <a href="{{ route('cart.index') }}" class="block px-3.5 py-2 rounded-xl text-xs font-bold {{ $isHome ? 'text-white' : 'text-slate-700' }}">
-                            Keranjang ({{ $cartCount }})
+                        <a href="{{ route('cart.index') }}" class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-bold {{ $isHome ? 'text-white' : 'text-slate-700' }}">
+                            <span>Keranjang Belanja</span>
+                            <span class="px-2 py-0.5 text-[10px] font-extrabold bg-amber-400 text-blue-950 rounded-full">{{ $cartCount }}</span>
                         </a>
                         <a href="{{ route('history.index') }}" class="block px-3.5 py-2 rounded-xl text-xs font-bold {{ $isHome ? 'text-white' : 'text-slate-700' }}">
                             Riwayat Belanja
