@@ -28,17 +28,28 @@ class ProfileTest extends TestCase
             ->assertDontSee('mobileMenuOpen = !mobileMenuOpen');
     }
 
-    public function test_admin_profile_page_does_not_show_the_admin_sidebar_or_mobile_menu(): void
+    public function test_admin_and_super_admin_profile_pages_use_the_admin_sidebar(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        foreach (['admin', 'super_admin'] as $role) {
+            $admin = User::factory()->create(['role' => $role]);
 
-        $this->actingAs($admin)
-            ->get('/profile')
-            ->assertOk()
-            ->assertDontSee('Beranda')
-            ->assertDontSee('Katalog Barang')
-            ->assertDontSee('Dashboard')
-            ->assertDontSee('sidebarOpen = !sidebarOpen');
+            $response = $this->actingAs($admin)
+                ->get('/profile')
+                ->assertOk()
+                ->assertSee('Dashboard')
+                ->assertSee('Data Produk')
+                ->assertSee('Kelola Kategori')
+                ->assertSee('Data Transaksi')
+                ->assertSee('Profil Saya')
+                ->assertSee('sidebarOpen = !sidebarOpen')
+                ->assertDontSee('Kembali ke halaman utama');
+
+            if ($role === 'super_admin') {
+                $response->assertSee('Kelola Akun Admin');
+            } else {
+                $response->assertDontSee('Kelola Akun Admin');
+            }
+        }
     }
 
     public function test_profile_information_can_be_updated(): void

@@ -17,7 +17,6 @@ class CatalogSeeder extends Seeder
             'Seragam & Atribut',
             'Alat Tulis & Kantor',
             'Buku & Modul',
-            'Makanan & Minuman',
             'Perlengkapan Olahraga & Pramuka',
         ];
 
@@ -158,32 +157,6 @@ class CatalogSeeder extends Seeder
                 'price' => 3500,
                 'stock' => 60,
                 'description' => 'Penggaris mika bening ukuran 30 cm.',
-                'image' => null,
-            ],
-
-            // --- MAKANAN & MINUMAN ---
-            [
-                'category_id' => $categories['Makanan & Minuman']->id,
-                'name' => 'Air Mineral Botol 600ml',
-                'price' => 4000,
-                'stock' => 100,
-                'description' => 'Air mineral segar dalam kemasan botol.',
-                'image' => null,
-            ],
-            [
-                'category_id' => $categories['Makanan & Minuman']->id,
-                'name' => 'Roti Manis Cokelat Koperasi',
-                'price' => 5000,
-                'stock' => 30,
-                'description' => 'Roti lembut isi cokelat siap santap saat istirahat.',
-                'image' => null,
-            ],
-            [
-                'category_id' => $categories['Makanan & Minuman']->id,
-                'name' => 'Susu UHT Cokelat 200ml',
-                'price' => 6000,
-                'stock' => 45,
-                'description' => 'Susu UHT rasa cokelat kaya nutrisi.',
                 'image' => null,
             ],
 
