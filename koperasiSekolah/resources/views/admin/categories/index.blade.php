@@ -5,7 +5,7 @@
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="text-xl font-extrabold text-blue-950">Kelola Kategori Produk</h1>
-                <p class="text-sm text-slate-500 mt-1">Atur pengelompokan barang koperasi ({{ $categories->total() }} kategori terdaftar).</p>
+                <p class="text-sm text-slate-500 mt-1">Atur pengelompokan barang koperasi.</p>
             </div>
         </div>
 

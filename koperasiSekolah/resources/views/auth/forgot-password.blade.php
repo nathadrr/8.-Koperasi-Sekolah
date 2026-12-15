@@ -27,7 +27,7 @@
                                 <p class="text-[11px] text-emerald-700 mb-2">Mode lokal terdeteksi (MAIL_MAILER=log). Klik tombol di bawah untuk langsung reset password:</p>
                                 <a href="{{ $resetLink }}"
                                    class="inline-block w-full text-center py-2 px-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl transition">
-                                    Buka Halaman Reset Password &rarr;
+                                    Buka Halaman Reset Password
                                 </a>
                             </div>
                         @endif
@@ -56,7 +56,7 @@
 
             <div class="mt-6 pt-5 border-t border-slate-100 text-center">
                 <a href="{{ route('login') }}" class="text-xs font-bold text-slate-600 hover:text-blue-950">
-                    &larr; Kembali ke Halaman Masuk
+                    Kembali ke Halaman Masuk
                 </a>
             </div>
 

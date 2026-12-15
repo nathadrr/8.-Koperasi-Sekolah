@@ -34,7 +34,10 @@ class CatalogFilterTest extends TestCase
             ->assertSee('Alat Tulis')
             ->assertSee('Seragam')
             ->assertSee('Buku Tulis')
-            ->assertSee('Seragam Putih');
+            ->assertSee('Seragam Putih')
+            ->assertSee('Stok: 10')
+            ->assertSee('Stok: 5')
+            ->assertDontSee('Katalog Koperasi');
 
         $this->get(route('explore', ['category' => $stationery->id]))
             ->assertOk()
@@ -51,6 +54,7 @@ class CatalogFilterTest extends TestCase
             ->assertSee('images/Logo_Sekolah.png')
             ->assertDontSee('Official School Cooperative')
             ->assertDontSee('Digitalisasi kebutuhan akademik SMPK Santa Agnes Surabaya. Cepat, transparan, dan mudah diakses oleh seluruh siswa, guru, dan orang tua.')
+            ->assertDontSee('Koperasi resmi SMPK Santa Agnes')
             ->assertDontSee('&rarr;');
     }
 }

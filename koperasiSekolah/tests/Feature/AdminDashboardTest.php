@@ -180,4 +180,45 @@ class AdminDashboardTest extends TestCase
             ->assertSee('<p class="mt-3 text-2xl font-bold tracking-tight text-blue-900">1</p>', false)
             ->assertSee('TRX-REPORT-PAID');
     }
+
+    public function test_transaction_status_updates_are_reflected_on_the_report_page(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $category = Category::create(['name' => 'Alat Tulis']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Buku Tulis',
+            'price' => 1000,
+            'stock' => 10,
+        ]);
+        $transaction = Transaction::create([
+            'transaction_code' => 'TRX-STATUS-001',
+            'user_id' => $admin->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'total_price' => 1000,
+            'status' => 'pending',
+            'payment_method' => 'cash',
+            'buyer_name' => $admin->name,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.reports'))
+            ->patch(route('admin.transactions.updateStatus', $transaction), ['status' => 'paid'])
+            ->assertRedirect(route('admin.reports'))
+            ->assertSessionHas('success');
+
+        $this->get(route('admin.reports'))
+            ->assertOk()
+            ->assertSee('TRX-STATUS-001')
+            ->assertSee('Lunas')
+            ->assertSee('value="paid" selected', false)
+            ->assertDontSee('<option value="completed"', false);
+
+        $this->from(route('admin.reports'))
+            ->patch(route('admin.transactions.updateStatus', $transaction), ['status' => 'completed'])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('paid', $transaction->fresh()->status);
+    }
 }

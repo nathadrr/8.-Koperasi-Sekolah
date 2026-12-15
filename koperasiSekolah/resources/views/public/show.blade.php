@@ -39,19 +39,9 @@
                         <span class="px-3 py-1 bg-blue-50 text-blue-950 text-xs font-extrabold rounded-lg uppercase tracking-wider">
                             {{ $product->category->name ?? 'Umum' }}
                         </span>
-                        @if($product->stock > 5)
-                            <span class="px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-lg">
-                                Tersedia ({{ $product->stock }} unit)
-                            </span>
-                        @elseif($product->stock > 0)
-                            <span class="px-3 py-1 bg-amber-100 text-amber-900 text-xs font-bold rounded-lg">
-                                Stok Terbatas (Sisa {{ $product->stock }} unit)
-                            </span>
-                        @else
-                            <span class="px-3 py-1 bg-rose-100 text-rose-800 text-xs font-bold rounded-lg">
-                                Stok Habis
-                            </span>
-                        @endif
+                        <span class="px-3 py-1 text-xs font-bold rounded-lg {{ $product->stock > 5 ? 'bg-emerald-100 text-emerald-800' : ($product->stock > 0 ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800') }}">
+                            Stok: {{ $product->stock }} unit
+                        </span>
                     </div>
 
                     <h1 class="text-2xl sm:text-3xl font-extrabold text-blue-950 leading-tight">
@@ -80,7 +70,7 @@
                             </a>
                             <a href="{{ route('explore') }}"
                                class="px-5 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
-                                &larr; Kembali ke Katalog
+                                Kembali ke Katalog
                             </a>
                         </div>
                     @elseif($product->stock > 0)

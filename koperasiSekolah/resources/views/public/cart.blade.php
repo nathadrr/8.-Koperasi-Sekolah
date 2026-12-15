@@ -115,7 +115,7 @@
 
                         <a href="{{ route('explore') }}"
                            class="block w-full pt-1 text-center text-xs font-bold text-slate-600 hover:text-blue-950">
-                            &larr; Lanjut Belanja
+                            Lanjut Belanja
                         </a>
                     </div>
                 </div>

@@ -7,9 +7,6 @@
 
         <!-- Header Katalog -->
         <div class="bg-blue-950 rounded-3xl p-7 sm:p-10 text-white mb-8 border-b-4 border-amber-400 shadow-md">
-            <span class="inline-block px-3 py-1 bg-amber-400/20 text-amber-300 font-bold text-[11px] rounded-full uppercase tracking-widest mb-2">
-                Katalog Koperasi
-            </span>
             <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight">Jelajahi Perlengkapan Sekolah</h1>
             <p class="text-blue-200 text-sm mt-2 max-w-2xl">Klik produk untuk melihat detail lengkap, atau langsung masukkan ke keranjang belanja.</p>
         </div>
@@ -63,13 +60,9 @@
 
                 <!-- Gambar / Placeholder Kosong (Klik menuju Detail Produk) -->
                 <a href="{{ route('products.show', $product->id) }}" class="block w-full overflow-hidden rounded-xl bg-slate-100 mb-3.5 relative">
-                    @if($product->stock > 0 && $product->stock <= 5)
-                        <span class="absolute top-2.5 left-2.5 z-10 bg-amber-400 text-blue-950 text-[10px] font-extrabold px-2.5 py-1 rounded-lg shadow">
-                            Sisa {{ $product->stock }}
-                        </span>
-                    @elseif($product->stock == 0)
-                        <span class="absolute top-2.5 left-2.5 z-10 bg-slate-700 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shadow">
-                            Habis
+                    @if(!$isAdmin)
+                        <span class="absolute top-2.5 left-2.5 z-10 text-[10px] font-extrabold px-2.5 py-1 rounded-lg shadow {{ $product->stock > 5 ? 'bg-emerald-100 text-emerald-800' : ($product->stock > 0 ? 'bg-amber-400 text-blue-950' : 'bg-slate-700 text-white') }}">
+                            Stok: {{ $product->stock }}
                         </span>
                     @endif
 

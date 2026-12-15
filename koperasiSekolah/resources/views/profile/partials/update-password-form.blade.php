@@ -10,8 +10,9 @@
 
         <div>
             <label for="update_password_current_password" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Kata Sandi Saat Ini</label>
-            <input id="update_password_current_password" name="current_password" type="password" autocomplete="current-password"
-                   class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 outline-none">
+            <x-password-input id="update_password_current_password" name="current_password" autocomplete="current-password"
+                              class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 outline-none">
+            </x-password-input>
             @error('current_password', 'updatePassword')
                 <p class="text-xs text-rose-600 font-semibold mt-1.5">{{ $message }}</p>
             @enderror
@@ -19,8 +20,9 @@
 
         <div>
             <label for="update_password_password" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Kata Sandi Baru</label>
-            <input id="update_password_password" name="password" type="password" autocomplete="new-password"
-                   class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 outline-none">
+            <x-password-input id="update_password_password" name="password" autocomplete="new-password"
+                              class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 outline-none">
+            </x-password-input>
             @error('password', 'updatePassword')
                 <p class="text-xs text-rose-600 font-semibold mt-1.5">{{ $message }}</p>
             @enderror
@@ -28,8 +30,9 @@
 
         <div>
             <label for="update_password_password_confirmation" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Konfirmasi Kata Sandi Baru</label>
-            <input id="update_password_password_confirmation" name="password_confirmation" type="password" autocomplete="new-password"
-                   class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 outline-none">
+            <x-password-input id="update_password_password_confirmation" name="password_confirmation" autocomplete="new-password"
+                              class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 outline-none">
+            </x-password-input>
             @error('password_confirmation', 'updatePassword')
                 <p class="text-xs text-rose-600 font-semibold mt-1.5">{{ $message }}</p>
             @enderror

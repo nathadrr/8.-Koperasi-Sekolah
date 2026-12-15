@@ -61,14 +61,18 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kata Sandi</label>
-                        <input type="password" name="password" required placeholder="Minimal 8 karakter"
-                               class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 outline-none">
+                        <x-password-input id="new-admin-password" name="password" required placeholder="Minimal 8 karakter"
+                                          autocomplete="new-password"
+                                          class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 outline-none">
+                        </x-password-input>
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Konfirmasi Kata Sandi</label>
-                        <input type="password" name="password_confirmation" required placeholder="Ulangi kata sandi"
-                               class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 outline-none">
+                        <x-password-input id="new-admin-password-confirmation" name="password_confirmation" required placeholder="Ulangi kata sandi"
+                                          autocomplete="new-password"
+                                          class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 outline-none">
+                        </x-password-input>
                     </div>
 
                     <button type="submit" class="w-full py-3 bg-blue-950 hover:bg-blue-900 text-white font-bold text-sm rounded-xl transition shadow-sm border-b-2 border-amber-400">
@@ -79,7 +83,8 @@
 
             <!-- Tabel Daftar Admin -->
             <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <table class="w-full text-left border-collapse">
+                <div class="overflow-x-auto">
+                <table class="w-full min-w-[640px] text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-500 uppercase tracking-wider">
                             <th class="py-4 px-6">Nama & Email</th>
@@ -104,8 +109,12 @@
                                         <option value="admin" {{ $admin->role === 'admin' ? 'selected' : '' }}>Admin Koperasi</option>
                                         <option value="super_admin" {{ $admin->role === 'super_admin' ? 'selected' : '' }}>Super Admin</option>
                                     </select>
-                                    <input type="password" name="password" placeholder="Password baru (opsional)" class="w-full px-3 py-1.5 text-xs border rounded-lg">
-                                    <input type="password" name="password_confirmation" placeholder="Konfirmasi password baru" class="w-full px-3 py-1.5 text-xs border rounded-lg">
+                                    <x-password-input id="admin-password-{{ $admin->id }}" name="password" placeholder="Password baru (opsional)"
+                                                      autocomplete="new-password" class="w-full px-3 py-1.5 text-xs border rounded-lg">
+                                    </x-password-input>
+                                    <x-password-input id="admin-password-confirmation-{{ $admin->id }}" name="password_confirmation" placeholder="Konfirmasi password baru"
+                                                      autocomplete="new-password" class="w-full px-3 py-1.5 text-xs border rounded-lg">
+                                    </x-password-input>
                                     <div class="flex gap-2 pt-1">
                                         <button type="submit" class="px-3 py-1 bg-blue-950 text-white text-xs font-bold rounded-lg">Simpan</button>
                                         <button type="button" @click="editing = false" class="px-3 py-1 bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg">Batal</button>
@@ -139,6 +148,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                </div>
 
                 <div class="p-4 border-t border-slate-100">
                     {{ $admins->links() }}

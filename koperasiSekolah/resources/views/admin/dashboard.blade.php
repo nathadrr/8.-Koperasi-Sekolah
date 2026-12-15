@@ -184,7 +184,7 @@
                                     Rp {{ number_format($trx->total_price, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3.5 px-6">
-                                    @php $st = $trx->payment_status ?? 'pending'; @endphp
+                                    @php $st = $trx->status ?? 'pending'; @endphp
                                     @if(in_array($st, ['paid', 'completed', 'settlement']))
                                         <span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">Lunas</span>
                                     @elseif($st === 'pending')

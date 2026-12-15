@@ -46,26 +46,27 @@
     @endif
 
     <!-- Transparent Glassmorphism Navbar (Ikut ter-scroll ke atas) -->
-    <header class="absolute top-4 inset-x-0 z-40 px-4 sm:px-6 lg:px-8 pointer-events-none">
-        <nav class="max-w-7xl mx-auto backdrop-blur-md rounded-2xl px-4 sm:px-6 py-3 pointer-events-auto transition {{ $isHome ? 'bg-white/10 border border-white/20 text-white' : 'bg-white/60 border border-slate-200/80 text-blue-950' }}">
+    @if($navigation)
+    <header class="absolute top-4 inset-x-0 z-40 px-2 sm:px-4 lg:px-8 pointer-events-none">
+            <nav class="max-w-7xl mx-auto backdrop-blur-md rounded-2xl px-2 sm:px-4 lg:px-6 py-3 pointer-events-auto transition {{ $isHome ? 'bg-white/10 border border-white/20 text-white' : 'bg-white/60 border border-slate-200/80 text-blue-950' }}">
             <div class="flex items-center justify-between gap-3">
 
                 <!-- Brand Logo & Nama Sekolah -->
-                <a href="{{ route('home') }}" class="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
+                <a href="{{ route('home') }}" class="flex items-center gap-2 sm:gap-3 shrink-0 group">
                     <img src="{{ asset('images/Logo_Sekolah.png') }}" alt="Logo SMPK St. Agnes"
-                         class="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-xl bg-white p-1 shadow-sm group-hover:scale-105 transition">
+                         class="w-8 h-8 sm:w-10 sm:h-10 object-contain rounded-xl bg-white p-1 shadow-sm group-hover:scale-105 transition">
                     <div>
-                        <span class="block text-xs sm:text-base font-extrabold leading-tight {{ $isHome ? 'text-white' : 'text-blue-950' }}">
+                        <span class="block text-[11px] sm:text-base font-extrabold leading-tight {{ $isHome ? 'text-white' : 'text-blue-950' }}">
                             Koperasi St. Agnes
                         </span>
-                        <span class="block text-[9px] sm:text-[10px] font-bold uppercase tracking-wider {{ $isHome ? 'text-amber-300' : 'text-amber-600' }}">
+                        <span class="hidden sm:block text-[9px] sm:text-[10px] font-bold uppercase tracking-wider {{ $isHome ? 'text-amber-300' : 'text-amber-600' }}">
                             SMPK Santa Agnes Surabaya
                         </span>
                     </div>
                 </a>
 
                 <!-- Menu Navigasi Tengah (Desktop) -->
-                <div class="hidden md:flex items-center gap-1.5 p-1 rounded-xl border {{ $isHome ? 'bg-white/10 border-white/15' : 'bg-slate-200/60 border-slate-200/70' }}">
+                <div class="hidden lg:flex items-center gap-1.5 p-1 rounded-xl border {{ $isHome ? 'bg-white/10 border-white/15' : 'bg-slate-200/60 border-slate-200/70' }}">
                     <a href="{{ route('home') }}"
                        class="px-4 py-2 rounded-lg text-xs font-bold transition {{ request()->routeIs('home') ? 'bg-amber-400 text-blue-950 shadow-sm' : ($isHome ? 'text-white/90 hover:text-white hover:bg-white/10' : 'text-slate-700 hover:text-blue-950') }}">
                         Beranda
@@ -83,7 +84,7 @@
                 </div>
 
                 <!-- Menu Kanan (Desktop) -->
-                <div class="hidden md:flex items-center gap-3">
+                <div class="hidden lg:flex items-center gap-3">
                     @auth
                         @if($isAdmin)
                             <a href="{{ route('admin.dashboard') }}"
@@ -138,11 +139,11 @@
                 </div>
 
                 <!-- Menu Kanan Mobile (Ikon Keranjang + Angka Terlihat + Hamburger) -->
-                <div class="flex md:hidden items-center gap-2">
+                <div class="flex lg:hidden items-center gap-1 sm:gap-2">
                     @if(Auth::check() && !$isAdmin)
                         <a href="{{ route('cart.index') }}"
-                           class="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold transition {{ $cartCount > 0 ? 'bg-amber-400 text-blue-950' : ($isHome ? 'bg-white/15 text-white border border-white/20' : 'bg-slate-200/80 text-blue-950') }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           class="relative inline-flex items-center gap-1 px-2 sm:gap-1.5 sm:px-3 py-2 rounded-xl text-xs font-extrabold transition {{ $cartCount > 0 ? 'bg-amber-400 text-blue-950' : ($isHome ? 'bg-white/15 text-white border border-white/20' : 'bg-slate-200/80 text-blue-950') }}">
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
                             </svg>
                             <span class="px-1.5 py-0.5 text-[10px] font-extrabold bg-blue-950 text-amber-400 rounded-full">
@@ -152,8 +153,8 @@
                     @endif
 
                     <button @click="mobileMenuOpen = !mobileMenuOpen" type="button"
-                            class="p-2 rounded-xl transition {{ $isHome ? 'text-white hover:bg-white/15' : 'text-blue-950 hover:bg-slate-200/60' }}">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            class="p-1.5 sm:p-2 rounded-xl transition {{ $isHome ? 'text-white hover:bg-white/15' : 'text-blue-950 hover:bg-slate-200/60' }}">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
                         </svg>
                     </button>
@@ -162,7 +163,7 @@
 
             <!-- Menu Dropdown Mobile -->
             <div x-show="mobileMenuOpen" style="display: none;"
-                 class="md:hidden mt-3 pt-3 border-t space-y-1.5 {{ $isHome ? 'border-white/20' : 'border-slate-200/80' }}">
+                 class="lg:hidden mt-3 pt-3 border-t space-y-1.5 {{ $isHome ? 'border-white/20' : 'border-slate-200/80' }}">
                 <a href="{{ route('home') }}"
                    class="block px-3.5 py-2 rounded-xl text-xs font-bold {{ request()->routeIs('home') ? 'bg-amber-400 text-blue-950' : ($isHome ? 'text-white' : 'text-slate-700') }}">
                     Beranda
@@ -210,9 +211,10 @@
             </div>
         </nav>
     </header>
+    @endif
 
     <!-- Konten Utama -->
-    <main class="flex-grow {{ $isHome ? '' : 'pt-24' }}">
+    <main class="flex-grow {{ $navigation && !$isHome ? 'pt-24' : '' }}">
         {{ $slot }}
     </main>
 

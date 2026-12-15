@@ -25,9 +25,10 @@
 
                     <div>
                         <label for="password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kata Sandi</label>
-                        <input id="password" type="password" name="password" required autocomplete="current-password"
-                               class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 focus:border-blue-900 focus:outline-none transition"
-                               placeholder="Masukkan kata sandi">
+                        <x-password-input id="password" name="password" required autocomplete="current-password"
+                                          placeholder="Masukkan kata sandi"
+                                          class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-900 focus:border-blue-900 focus:outline-none transition">
+                        </x-password-input>
                         <x-input-error :messages="$errors->get('password')" class="mt-1" />
                     </div>
 

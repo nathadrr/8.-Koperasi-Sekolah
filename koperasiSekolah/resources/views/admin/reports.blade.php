@@ -158,7 +158,7 @@
                                         Rp {{ number_format($trx->total_price, 0, ',', '.') }}
                                     </td>
                                     <td class="py-4 px-6 whitespace-nowrap">
-                                        @php $st = $trx->payment_status ?? 'pending'; @endphp
+                                        @php $st = $trx->status ?? 'pending'; @endphp
                                         @if(in_array($st, ['paid', 'completed', 'settlement']))
                                             <span class="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">Lunas</span>
                                         @elseif($st === 'pending')
@@ -173,9 +173,11 @@
                                             @method('PATCH')
                                             <select name="status" onchange="this.form.submit()"
                                                     class="px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 outline-none">
+                                                @if($st === 'completed')
+                                                    <option value="" selected disabled>Status saat ini</option>
+                                                @endif
                                                 <option value="pending" {{ $st === 'pending' ? 'selected' : '' }}>Pending</option>
                                                 <option value="paid" {{ $st === 'paid' ? 'selected' : '' }}>Lunas (Paid)</option>
-                                                <option value="completed" {{ $st === 'completed' ? 'selected' : '' }}>Selesai</option>
                                                 <option value="cancelled" {{ $st === 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
                                             </select>
                                         </form>
