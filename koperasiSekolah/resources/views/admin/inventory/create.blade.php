@@ -4,7 +4,7 @@
 @section('page-title', 'Tambah Produk')
 
 @section('content')
-    <div class="mx-auto max-w-3xl">
+    <div class="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
         <div class="mb-6">
             <a href="{{ route('admin.inventory.index') }}" class="text-sm font-semibold text-blue-600 hover:underline">Kembali ke produk</a>
             <h2 class="mt-3 text-xl font-bold tracking-tight text-slate-900">Tambah Barang Baru</h2>

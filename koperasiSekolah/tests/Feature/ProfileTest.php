@@ -18,7 +18,27 @@ class ProfileTest extends TestCase
             ->actingAs($user)
             ->get('/profile');
 
-        $response->assertOk();
+        $response
+            ->assertOk()
+            ->assertSee('Kembali ke halaman utama')
+            ->assertSee(route('home'))
+            ->assertDontSee('Beranda')
+            ->assertDontSee('Katalog Barang')
+            ->assertDontSee('Dashboard')
+            ->assertDontSee('mobileMenuOpen = !mobileMenuOpen');
+    }
+
+    public function test_admin_profile_page_does_not_show_the_admin_sidebar_or_mobile_menu(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get('/profile')
+            ->assertOk()
+            ->assertDontSee('Beranda')
+            ->assertDontSee('Katalog Barang')
+            ->assertDontSee('Dashboard')
+            ->assertDontSee('sidebarOpen = !sidebarOpen');
     }
 
     public function test_profile_information_can_be_updated(): void

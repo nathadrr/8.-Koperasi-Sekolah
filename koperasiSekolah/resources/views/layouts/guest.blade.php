@@ -5,129 +5,229 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name', 'Koperasi SMPK St. Agnes') }}</title>
-
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
     <style>
-        body { 
-            font-family: 'Inter', sans-serif; 
-            background: linear-gradient(135deg, #e8f7ec 0%, #f0f7f4 30%, #fdf4f6 70%, #fef1f2 100%);
-            background-attachment: fixed;
-        }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="text-gray-900 antialiased min-h-screen flex flex-col">
-    
-    <nav x-data="{ open: false }" class="bg-white/60 backdrop-blur-md sticky top-0 z-50 border-b border-white">
-        <div class="w-full px-4 sm:px-6 lg:px-10">
-            <div class="flex justify-between h-16 items-center">
-                
-                <a href="{{ Auth::check() && Auth::user()->role === 'admin' ? route('admin.dashboard') : route('home') }}" class="text-xl font-bold tracking-tight text-blue-900 shrink-0">
-                    <span class="flex items-center gap-2">
-                        <img src="{{ asset('images/Logo_Sekolah.png') }}" alt="Logo SMPK Santa Agnes" class="h-10 w-10 object-contain">
-                        <span>St. Agnes Coop.</span>
-                    </span>
-                </a>
-                
-                @if(!Auth::check() || Auth::user()->role !== 'admin')
-                    <div class="hidden md:flex space-x-8 items-center ml-10">
-                        <a href="{{ route('home') }}" class="text-sm font-semibold {{ request()->routeIs('home') ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-600 hover:text-gray-900' }} py-1 transition">Home</a>
-                        <a href="{{ route('explore') }}" class="text-sm font-semibold {{ request()->routeIs('explore') ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-600 hover:text-gray-900' }} py-1 transition">Explore</a>
-                        <a href="{{ route('home') }}#about" class="text-sm font-medium text-gray-600 hover:text-gray-900 transition">About</a>
-                        <a href="{{ route('home') }}#contact" class="text-sm font-medium text-gray-600 hover:text-gray-900 transition">Contact</a>
-                    </div>
-                @endif
+<body class="bg-slate-50 text-slate-800 antialiased flex flex-col min-h-screen overflow-x-hidden" x-data="{ mobileMenuOpen: false }">
 
-                <div class="hidden md:flex items-center space-x-4 ml-auto">
+    @php
+        $isHome = request()->routeIs('home');
+        $isAdmin = Auth::check() && in_array(Auth::user()->role, ['admin', 'super_admin']);
+        $cartCount = (!$isAdmin && session()->has('cart'))
+            ? collect(session('cart'))->sum('quantity')
+            : 0;
+    @endphp
+
+    <!-- Floating Toast Notifikasi (Desktop & Mobile) -->
+    @if(session('cart_added'))
+        <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 5000)"
+             class="fixed bottom-5 right-4 left-4 sm:left-auto sm:w-96 z-50 bg-blue-950 text-white p-4 rounded-2xl shadow-2xl border-2 border-amber-400 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-amber-400 text-blue-950 flex items-center justify-center shrink-0 font-extrabold">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <p class="text-xs font-bold leading-snug">{{ session('cart_added') }}</p>
+            </div>
+            <a href="{{ route('cart.index') }}"
+               class="shrink-0 px-3 py-2 bg-amber-400 hover:bg-amber-300 text-blue-950 text-[11px] font-extrabold rounded-xl transition">
+                Keranjang ({{ $cartCount }})
+            </a>
+        </div>
+    @endif
+
+    <!-- Transparent Glassmorphism Navbar (Ikut ter-scroll ke atas) -->
+    @if($navigation)
+    <header class="absolute top-4 inset-x-0 z-40 px-2 sm:px-4 lg:px-8 pointer-events-none">
+            <nav class="max-w-7xl mx-auto backdrop-blur-md rounded-2xl px-2 sm:px-4 lg:px-6 py-3 pointer-events-auto transition {{ $isHome ? 'bg-white/10 border border-white/20 text-white' : 'bg-white/60 border border-slate-200/80 text-blue-950' }}">
+            <div class="flex items-center justify-between gap-3">
+
+                <!-- Brand Logo & Nama Sekolah -->
+                <a href="{{ route('home') }}" class="flex items-center gap-2 sm:gap-3 shrink-0 group">
+                    <img src="{{ asset('images/Logo_Sekolah.png') }}" alt="Logo SMPK St. Agnes"
+                         class="w-8 h-8 sm:w-10 sm:h-10 object-contain rounded-xl bg-white p-1 shadow-sm group-hover:scale-105 transition">
+                    <div>
+                        <span class="block text-[11px] sm:text-base font-extrabold leading-tight {{ $isHome ? 'text-white' : 'text-blue-950' }}">
+                            Koperasi St. Agnes
+                        </span>
+                        <span class="hidden sm:block text-[9px] sm:text-[10px] font-bold uppercase tracking-wider {{ $isHome ? 'text-amber-300' : 'text-amber-600' }}">
+                            SMPK Santa Agnes Surabaya
+                        </span>
+                    </div>
+                </a>
+
+                <!-- Menu Navigasi Tengah (Desktop) -->
+                <div class="hidden lg:flex items-center gap-1.5 p-1 rounded-xl border {{ $isHome ? 'bg-white/10 border-white/15' : 'bg-slate-200/60 border-slate-200/70' }}">
+                    <a href="{{ route('home') }}"
+                       class="px-4 py-2 rounded-lg text-xs font-bold transition {{ request()->routeIs('home') ? 'bg-amber-400 text-blue-950 shadow-sm' : ($isHome ? 'text-white/90 hover:text-white hover:bg-white/10' : 'text-slate-700 hover:text-blue-950') }}">
+                        Beranda
+                    </a>
+                    <a href="{{ route('explore') }}"
+                       class="px-4 py-2 rounded-lg text-xs font-bold transition {{ request()->routeIs('explore') || request()->routeIs('products.show') ? 'bg-blue-950 text-amber-400 shadow-sm' : ($isHome ? 'text-white/90 hover:text-white hover:bg-white/10' : 'text-slate-700 hover:text-blue-950') }}">
+                        Katalog Barang
+                    </a>
+                    @if(Auth::check() && !$isAdmin)
+                        <a href="{{ route('history.index') }}"
+                           class="px-4 py-2 rounded-lg text-xs font-bold transition {{ request()->routeIs('history.*') ? 'bg-blue-950 text-amber-400 shadow-sm' : ($isHome ? 'text-white/90 hover:text-white hover:bg-white/10' : 'text-slate-700 hover:text-blue-950') }}">
+                            Riwayat Belanja
+                        </a>
+                    @endif
+                </div>
+
+                <!-- Menu Kanan (Desktop) -->
+                <div class="hidden lg:flex items-center gap-3">
                     @auth
-                        @if(Auth::user()->role === 'admin')
-                            <a href="{{ route('admin.dashboard') }}" class="text-sm font-semibold text-blue-700 hover:text-blue-800">Panel Admin</a>
+                        @if($isAdmin)
+                            <a href="{{ route('admin.dashboard') }}"
+                               class="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-blue-950 text-xs font-extrabold rounded-xl transition shadow-sm">
+                                Kembali ke Panel Admin
+                            </a>
                         @else
-                            <a href="{{ route('cart.index') }}" class="relative p-2 text-gray-700 hover:text-blue-600 transition" title="Keranjang Belanja">
-                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                                @if(count(session('cart', [])) > 0)
-                                    <span class="absolute top-0 right-0 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                                        {{ count(session('cart', [])) }}
-                                    </span>
-                                @endif
+                            <a href="{{ route('cart.index') }}"
+                               class="relative inline-flex items-center gap-2 px-4 py-2.5 text-xs font-extrabold rounded-xl transition {{ $cartCount > 0 ? 'bg-amber-400 text-blue-950 shadow-sm' : ($isHome ? 'bg-white/15 hover:bg-amber-400 text-white hover:text-blue-950 border border-white/20' : 'bg-slate-200/80 hover:bg-amber-400 text-blue-950') }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                </svg>
+                                <span>Keranjang</span>
+                                <span class="px-2 py-0.5 text-[10px] font-extrabold bg-blue-950 text-amber-400 rounded-full">
+                                    {{ $cartCount }}
+                                </span>
                             </a>
-                            <a href="{{ route('history.index') }}" class="text-sm font-medium {{ request()->routeIs('history.index') ? 'text-blue-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }} transition">
-                                Riwayat Belanja
-                            </a>
+
+                            <div x-data="{ open: false }" class="relative">
+                                <button @click="open = !open" type="button"
+                                        class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $isHome ? 'bg-white/15 hover:bg-white/25 border border-white/20 text-white' : 'bg-white/80 border border-slate-200 hover:border-blue-900 text-slate-800' }}">
+                                    <span>{{ Auth::user()->name }}</span>
+                                    <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </button>
+
+                                <div x-show="open" @click.away="open = false" style="display: none;"
+                                     class="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-200/80 py-1.5 z-50 text-slate-800">
+                                    <a href="{{ route('profile.edit') }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                        Profil Saya
+                                    </a>
+                                    <form method="POST" action="{{ route('logout') }}" class="m-0">
+                                        @csrf
+                                        <button type="submit" class="w-full text-left px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">
+                                            Keluar
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
                         @endif
-                        <span class="text-sm font-semibold text-blue-700 bg-blue-50 px-4 py-2 rounded-full border border-blue-100">{{ Auth::user()->name }}</span>
-                        <form method="POST" action="{{ route('logout') }}" class="m-0">
-                            @csrf
-                            <button type="submit" class="text-sm font-medium text-red-500 hover:text-red-700 transition">Logout</button>
-                        </form>
                     @else
-                        <a href="{{ route('login') }}" class="text-sm font-medium text-gray-900 hover:text-blue-600 transition">Login</a>
-                        <a href="{{ route('register') }}" class="text-sm font-medium bg-gray-900 text-white px-5 py-2 rounded-full hover:bg-blue-600 transition shadow-md">Sign Up</a>
+                        <a href="{{ route('login') }}"
+                           class="px-4 py-2.5 text-xs font-bold transition {{ $isHome ? 'text-white hover:text-amber-300' : 'text-blue-950 hover:text-amber-600' }}">
+                            Masuk
+                        </a>
+                        <a href="{{ route('register') }}"
+                           class="px-5 py-2.5 text-xs font-extrabold rounded-xl transition shadow-sm {{ $isHome ? 'bg-amber-400 hover:bg-amber-300 text-blue-950' : 'bg-blue-950 hover:bg-blue-900 text-white border-b-2 border-amber-400' }}">
+                            Daftar
+                        </a>
                     @endauth
                 </div>
 
-                <div class="md:hidden flex items-center">
-                    <button @click="open = ! open" class="text-gray-900 focus:outline-none p-2">
-                        <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                            <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                            <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                <!-- Menu Kanan Mobile (Ikon Keranjang + Angka Terlihat + Hamburger) -->
+                <div class="flex lg:hidden items-center gap-1 sm:gap-2">
+                    @if(Auth::check() && !$isAdmin)
+                        <a href="{{ route('cart.index') }}"
+                           class="relative inline-flex items-center gap-1 px-2 sm:gap-1.5 sm:px-3 py-2 rounded-xl text-xs font-extrabold transition {{ $cartCount > 0 ? 'bg-amber-400 text-blue-950' : ($isHome ? 'bg-white/15 text-white border border-white/20' : 'bg-slate-200/80 text-blue-950') }}">
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                            <span class="px-1.5 py-0.5 text-[10px] font-extrabold bg-blue-950 text-amber-400 rounded-full">
+                                {{ $cartCount }}
+                            </span>
+                        </a>
+                    @endif
+
+                    <button @click="mobileMenuOpen = !mobileMenuOpen" type="button"
+                            class="p-1.5 sm:p-2 rounded-xl transition {{ $isHome ? 'text-white hover:bg-white/15' : 'text-blue-950 hover:bg-slate-200/60' }}">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
                         </svg>
                     </button>
                 </div>
             </div>
-        </div>
 
-        <div x-show="open" class="md:hidden bg-white/95 backdrop-blur-xl border-b border-gray-100 absolute w-full shadow-lg">
-            <div class="px-4 pt-2 pb-6 space-y-2">
-                @if(!Auth::check() || Auth::user()->role !== 'admin')
-                    <a href="{{ route('home') }}" class="block px-3 py-3 text-base font-medium text-gray-900 hover:bg-gray-50 rounded-lg">Home</a>
-                    <a href="{{ route('explore') }}" class="block px-3 py-3 text-base font-medium text-gray-900 hover:bg-gray-50 rounded-lg">Explore</a>
-                    <a href="{{ route('home') }}#about" class="block px-3 py-3 text-base font-medium text-gray-600 hover:bg-gray-50 rounded-lg">About</a>
-                    <a href="{{ route('home') }}#contact" class="block px-3 py-3 text-base font-medium text-gray-600 hover:bg-gray-50 rounded-lg">Contact</a>
-                @endif
-                
-                <div class="border-t border-gray-200 pt-4 mt-2">
-                    @auth
-                        @if(Auth::user()->role === 'admin')
-                            <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg my-2 text-center">
-                                Panel Admin
-                            </a>
-                        @else
-                            <a href="{{ route('cart.index') }}" class="block px-3 py-2.5 text-base font-medium text-gray-900 hover:bg-gray-50 rounded-lg flex items-center justify-between">
-                                <span>Keranjang Belanja</span>
-                                @if(count(session('cart', [])) > 0)
-                                    <span class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-                                        {{ count(session('cart', [])) }}
-                                    </span>
-                                @endif
-                            </a>
-                            <a href="{{ route('history.index') }}" class="block px-3 py-2.5 text-base font-medium text-gray-900 hover:bg-gray-50 rounded-lg">
-                                Riwayat Belanja
-                            </a>
-                        @endif
-                        <div class="block px-3 py-2 text-base font-semibold text-blue-700 bg-blue-50 rounded-lg my-2">
-                            {{ Auth::user()->name }}
-                        </div>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="block w-full text-left px-3 py-3 text-base font-medium text-red-500 hover:bg-red-50 rounded-lg">Logout</button>
-                        </form>
+            <!-- Menu Dropdown Mobile -->
+            <div x-show="mobileMenuOpen" style="display: none;"
+                 class="lg:hidden mt-3 pt-3 border-t space-y-1.5 {{ $isHome ? 'border-white/20' : 'border-slate-200/80' }}">
+                <a href="{{ route('home') }}"
+                   class="block px-3.5 py-2 rounded-xl text-xs font-bold {{ request()->routeIs('home') ? 'bg-amber-400 text-blue-950' : ($isHome ? 'text-white' : 'text-slate-700') }}">
+                    Beranda
+                </a>
+                <a href="{{ route('explore') }}"
+                   class="block px-3.5 py-2 rounded-xl text-xs font-bold {{ request()->routeIs('explore') || request()->routeIs('products.show') ? 'bg-blue-950 text-amber-400' : ($isHome ? 'text-white' : 'text-slate-700') }}">
+                    Katalog Barang
+                </a>
+
+                @auth
+                    @if($isAdmin)
+                        <a href="{{ route('admin.dashboard') }}" class="block px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-400 text-blue-950 text-center">
+                            Kembali ke Panel Admin
+                        </a>
                     @else
-                        <a href="{{ route('login') }}" class="block px-3 py-3 text-base font-medium text-gray-900 hover:bg-gray-50 rounded-lg">Login</a>
-                        <a href="{{ route('register') }}" class="block px-3 py-3 mt-2 text-base font-medium bg-gray-900 text-white text-center rounded-lg">Sign Up</a>
-                    @endauth
-                </div>
+                        <a href="{{ route('cart.index') }}" class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-bold {{ $isHome ? 'text-white' : 'text-slate-700' }}">
+                            <span>Keranjang Belanja</span>
+                            <span class="px-2 py-0.5 text-[10px] font-extrabold bg-amber-400 text-blue-950 rounded-full">{{ $cartCount }}</span>
+                        </a>
+                        <a href="{{ route('history.index') }}" class="block px-3.5 py-2 rounded-xl text-xs font-bold {{ $isHome ? 'text-white' : 'text-slate-700' }}">
+                            Riwayat Belanja
+                        </a>
+                        <a href="{{ route('profile.edit') }}" class="block px-3.5 py-2 rounded-xl text-xs font-bold {{ $isHome ? 'text-white' : 'text-slate-700' }}">
+                            Profil Saya
+                        </a>
+                        <form method="POST" action="{{ route('logout') }}" class="m-0 pt-1">
+                            @csrf
+                            <button type="submit" class="w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold {{ $isHome ? 'text-rose-300' : 'text-rose-600' }}">
+                                Keluar
+                            </button>
+                        </form>
+                    @endif
+                @else
+                    <div class="grid grid-cols-2 gap-2 pt-2">
+                        <a href="{{ route('login') }}"
+                           class="py-2 text-center rounded-xl border text-xs font-bold {{ $isHome ? 'border-white/30 text-white' : 'border-slate-300 text-blue-950' }}">
+                            Masuk
+                        </a>
+                        <a href="{{ route('register') }}"
+                           class="py-2 text-center rounded-xl text-xs font-extrabold {{ $isHome ? 'bg-amber-400 text-blue-950' : 'bg-blue-950 text-white' }}">
+                            Daftar
+                        </a>
+                    </div>
+                @endauth
             </div>
-        </div>
-    </nav>
-    
-    <main class="flex-grow w-full">
+        </nav>
+    </header>
+    @endif
+
+    <!-- Konten Utama -->
+    <main class="flex-grow {{ $navigation && !$isHome ? 'pt-24' : '' }}">
         {{ $slot }}
     </main>
+
+    <!-- Footer -->
+    <footer class="bg-blue-950 text-blue-200 border-t-4 border-amber-400 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div class="flex items-center gap-3">
+                <img src="{{ asset('images/Logo_Sekolah.png') }}" alt="Logo Sekolah" class="w-8 h-8 object-contain bg-white rounded-lg p-1">
+                <span class="font-bold text-white">Koperasi Sekolah SMPK Santa Agnes Surabaya</span>
+            </div>
+            <p class="text-blue-300/80">&copy; {{ date('Y') }} Koperasi SMPK St. Agnes.</p>
+        </div>
+    </footer>
 
 </body>
 </html>

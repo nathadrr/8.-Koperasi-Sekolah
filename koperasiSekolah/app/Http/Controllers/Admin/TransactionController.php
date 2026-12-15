@@ -104,7 +104,7 @@ class TransactionController extends Controller
     public function updateStatus(Request $request, Transaction $transaction)
     {
         $request->validate([
-            'status' => 'required|in:pending,paid,completed,cancelled',
+            'status' => 'required|in:pending,paid,cancelled',
         ]);
 
         $oldStatus = $transaction->status;
