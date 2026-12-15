@@ -42,7 +42,7 @@
                 </div>
                 <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                     <a href="{{ route('admin.inventory.index') }}" class="text-xs font-bold text-blue-900 hover:text-amber-600 transition">
-                        Kelola produk &rarr;
+                        Kelola produk
                     </a>
                     @if(($stats['lowStock'] ?? 0) > 0)
                         <span class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md">
@@ -60,7 +60,7 @@
                 </div>
                 <div class="mt-4 pt-3 border-t border-slate-100">
                     <a href="{{ route('admin.categories.index') }}" class="text-xs font-bold text-blue-900 hover:text-amber-600 transition">
-                        Kelola kategori &rarr;
+                        Kelola kategori
                     </a>
                 </div>
             </div>
@@ -73,7 +73,7 @@
                 </div>
                 <div class="mt-4 pt-3 border-t border-amber-200/60">
                     <a href="{{ route('admin.reports', ['status' => 'pending']) }}" class="text-xs font-bold text-amber-800 hover:underline">
-                        Lihat transaksi &rarr;
+                        Lihat transaksi
                     </a>
                 </div>
             </div>
@@ -156,7 +156,7 @@
                     <p class="text-xs text-slate-500">5 pesanan terakhir yang masuk ke koperasi.</p>
                 </div>
                 <a href="{{ route('admin.reports') }}" class="text-xs font-bold text-blue-900 hover:text-amber-600 transition">
-                    Semua Transaksi &rarr;
+                    Semua Transaksi
                 </a>
             </div>
 

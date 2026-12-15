@@ -94,7 +94,7 @@
                 </div>
             @endif
         </nav>
-        
+
         <!-- Footer Profil & Logout -->
         <div class="p-3 border-t border-blue-900/80 bg-blue-950/60 space-y-1.5">
             <a href="{{ route('explore') }}" class="block w-full text-center px-3 py-2 text-xs font-semibold text-blue-200 hover:text-white bg-blue-900/60 hover:bg-blue-800 rounded-xl transition">
@@ -114,7 +114,7 @@
             <form method="POST" action="{{ route('logout') }}" class="m-0">
                 @csrf
                 <button type="submit" class="w-full px-3 py-2 text-xs font-bold text-rose-300 hover:text-white hover:bg-rose-600/80 rounded-xl transition">
-                    Keluar (Logout)
+                    Keluar
                 </button>
             </form>
         </div>

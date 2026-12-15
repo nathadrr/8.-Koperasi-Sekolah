@@ -86,12 +86,9 @@
                 <div class="hidden md:flex items-center gap-3">
                     @auth
                         @if($isAdmin)
-                            <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider {{ $isHome ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : 'bg-amber-100 text-amber-900' }}">
-                                Mode Pratinjau {{ Auth::user()->role === 'super_admin' ? 'Super Admin' : 'Admin' }}
-                            </span>
                             <a href="{{ route('admin.dashboard') }}"
                                class="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-blue-950 text-xs font-extrabold rounded-xl transition shadow-sm">
-                                &larr; Kembali ke Panel Admin
+                                Kembali ke Panel Admin
                             </a>
                         @else
                             <a href="{{ route('cart.index') }}"
@@ -122,7 +119,7 @@
                                     <form method="POST" action="{{ route('logout') }}" class="m-0">
                                         @csrf
                                         <button type="submit" class="w-full text-left px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">
-                                            Keluar (Logout)
+                                            Keluar
                                         </button>
                                     </form>
                                 </div>
@@ -135,12 +132,12 @@
                         </a>
                         <a href="{{ route('register') }}"
                            class="px-5 py-2.5 text-xs font-extrabold rounded-xl transition shadow-sm {{ $isHome ? 'bg-amber-400 hover:bg-amber-300 text-blue-950' : 'bg-blue-950 hover:bg-blue-900 text-white border-b-2 border-amber-400' }}">
-                            Daftar Guru/Siswa
+                            Daftar
                         </a>
                     @endauth
                 </div>
 
-                <!-- Menu Kanan Mobile (Ikon Keranjang + Angka Terlihat Langsung + Hamburger) -->
+                <!-- Menu Kanan Mobile (Ikon Keranjang + Angka Terlihat + Hamburger) -->
                 <div class="flex md:hidden items-center gap-2">
                     @if(Auth::check() && !$isAdmin)
                         <a href="{{ route('cart.index') }}"
@@ -148,7 +145,7 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
                             </svg>
-                            <span class="px-1.5 py-0.2 text-[10px] font-extrabold bg-blue-950 text-amber-400 rounded-full">
+                            <span class="px-1.5 py-0.5 text-[10px] font-extrabold bg-blue-950 text-amber-400 rounded-full">
                                 {{ $cartCount }}
                             </span>
                         </a>
@@ -178,7 +175,7 @@
                 @auth
                     @if($isAdmin)
                         <a href="{{ route('admin.dashboard') }}" class="block px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-400 text-blue-950 text-center">
-                            &larr; Kembali ke Panel Admin
+                            Kembali ke Panel Admin
                         </a>
                     @else
                         <a href="{{ route('cart.index') }}" class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-bold {{ $isHome ? 'text-white' : 'text-slate-700' }}">
@@ -194,7 +191,7 @@
                         <form method="POST" action="{{ route('logout') }}" class="m-0 pt-1">
                             @csrf
                             <button type="submit" class="w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold {{ $isHome ? 'text-rose-300' : 'text-rose-600' }}">
-                                Keluar (Logout)
+                                Keluar
                             </button>
                         </form>
                     @endif
